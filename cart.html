@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your cart | Form3D</title>
+<meta name="description" content="Check your order and send it to Form3D on WhatsApp.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Your cart | Form3D">
+<meta property="og:description" content="Check your order and send it to Form3D on WhatsApp.">
+<meta name="theme-color" content="#10233d">
+<link rel="icon" href="images/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script>try{if(sessionStorage.getItem('form3d.strips'))document.documentElement.classList.add('covered')}catch(e){}</script>
+</head>
+<body data-page="cart">
+<a class="skip" href="#main">Skip to content</a>
+<header id="header"></header>
+<main id="main">
+
+<div id="cart"><div class="band"><h1>Your cart</h1></div>
+<div class="s"><div class="note" id="empty" hidden><h2>Your cart is empty</h2><p>Pick something from the shop and it will wait for you here.</p><a class="b dark" href="shop.html">Browse the shop</a></div>
+<div class="order" id="order"><div><h2 class="sr">Products</h2><ul class="lines" id="lines"></ul>
+  <form id="details" novalidate><h2>Your details</h2><p>These go only into your WhatsApp message. This website does not store them.</p>
+    <div class="two"><label class="f">Full name<input name="name" autocomplete="name" maxlength="60" aria-describedby="name-error" required><em id="name-error"></em></label><label class="f">Phone number<input name="phone" type="tel" autocomplete="tel" maxlength="24" aria-describedby="phone-error" required><em id="phone-error"></em></label></div>
+    <div class="two"><label class="f"><span>City or area <small>(optional)</small></span><input name="area" autocomplete="address-level2" maxlength="80"></label><label class="f"><span>Link to a reference <small>(optional)</small></span><input name="link" type="url" maxlength="300" placeholder="https://" aria-describedby="link-error"><em id="link-error"></em></label></div>
+    <label class="f"><span>Special instructions <small>(optional)</small></span><textarea name="note" rows="3" maxlength="600"></textarea></label>
+    <label class="tick"><input type="checkbox" name="photo"> I want to send a reference photo. I will attach it in WhatsApp.</label></form></div>
+  <aside><h2>Order through WhatsApp</h2><dl><dt>Subtotal</dt><dd id="subtotal"></dd><dt>Delivery</dt><dd id="delivery">Confirmed on WhatsApp</dd><dt class="sumup">Estimated total</dt><dd class="sumup" id="total"></dd></dl>
+    <details open><summary>Your message</summary><pre id="message"></pre></details>
+    <p class="warn" id="number-note" hidden>Form3D has not added its WhatsApp number yet, so WhatsApp will ask you who to send this to.</p>
+    <a class="b green" id="send" href="#" target="_blank" rel="noopener"><span data-icon="wa"></span>Order via WhatsApp</a>
+    <p>This opens WhatsApp with your order written out. It is not confirmed until you send the message and Form3D replies.</p></aside></div></div></div>
+<section class="waiting" id="waiting" hidden><div><h1 tabindex="-1">Press send in WhatsApp to finish</h1><p>Your order <b id="code"></b> is written out in WhatsApp. We can only see it after you send it.</p>
+  <div class="btns"><a class="b dark" id="again" href="#" target="_blank" rel="noopener"><span data-icon="wa"></span>Open WhatsApp again</a><button type="button" class="b white" id="copy"><span>Copy the message</span></button></div>
+  <div class="btns"><button type="button" class="text" id="back">Change my order</button><button type="button" class="text" id="clear">I sent it, empty my cart</button></div></div>
+  <ol><li>Your order is written out</li><li>You press send in WhatsApp</li><li>Form3D confirms the final price, delivery and time</li><li>Printing starts after you agree</li></ol></section>
+</main>
+<footer id="footer"></footer>
+<script src="js/config.js"></script>
+<script src="js/products.js"></script>
+<script src="js/app.js"></script>
+<script src="js/cart.js"></script>
+</body>
+</html>

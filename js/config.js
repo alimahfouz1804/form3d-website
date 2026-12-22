@@ -1,0 +1,24 @@
+/* ============================================================
+   FORM3D SETTINGS. Change these lines, save, and refresh the site.
+   Keep the quotes ' ' around text and the comma at the end of each line.
+   Leave a line as '' if you do not have the answer yet.
+   ============================================================ */
+const SETTINGS = {
+  // Your WhatsApp number with country code, digits only. Example for Lebanon: '96170123456'
+  whatsapp: '',
+
+  // true shows a small bar saying prices are samples. Change to false when your prices are right.
+  preview: true,
+
+  // Shown on the contact page and in the footer
+  email: '',
+  instagram: '',            // example: 'form3d.lb'
+  hours: '',                // example: 'Monday to Saturday, 9 to 6'
+
+  // Shown on the product, cart and contact pages
+  productionTime: '',       // example: '3 to 5 days'
+  deliveryAreas: '',        // example: 'All of Lebanon'
+  deliveryCost: '',         // example: '$4, free above $50'
+  payment: '',              // example: 'Cash on delivery or Whish'
+  returns: '',              // example: 'We replace any piece that arrives damaged'
+};

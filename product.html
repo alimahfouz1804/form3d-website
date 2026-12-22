@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product | Form3D</title>
+<meta name="description" content="A 3D printed product from Form3D.">
+<meta property="og:title" content="Product | Form3D">
+<meta property="og:description" content="A 3D printed product from Form3D.">
+<meta name="theme-color" content="#10233d">
+<link rel="icon" href="images/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script>try{if(sessionStorage.getItem('form3d.strips'))document.documentElement.classList.add('covered')}catch(e){}</script>
+</head>
+<body data-page="shop">
+<a class="skip" href="#main">Skip to content</a>
+<header id="header"></header>
+<main id="main">
+
+<div id="product"><div class="top item"><nav id="crumb" aria-label="Breadcrumb"></nav><div class="big" id="big"></div><div class="thumbs" id="thumbs"></div></div>
+<section class="options"><div class="name" data-id=""><h1 id="name"></h1><button type="button" class="like" id="like" aria-pressed="false"><span data-icon="heart"></span></button></div>
+  <p class="price"><strong id="price"></strong> USD each</p><p id="text"></p>
+  <fieldset><legend>Color: <b id="color-name"></b></legend><div class="swatches" id="colors"></div><small id="photo-note">The photo shows one color. We print it in the color you choose.</small></fieldset>
+  <div class="two"><label class="f">Size<select id="size"></select></label><label class="f">Material<select id="material"></select></label></div>
+  <label class="f" id="engrave-row"><span>Add a name to the piece <small id="engrave-price"></small></span><input id="engrave" maxlength="24" autocomplete="off" placeholder="Up to 24 letters"></label>
+  <div class="sum"><div class="qty"><button type="button" id="less" aria-label="One less"><span data-icon="minus" data-size="18"></span></button><input id="qty" inputmode="numeric" value="1" aria-label="Quantity"><button type="button" id="plus" aria-label="One more"><span data-icon="plus" data-size="18"></span></button></div><p>Estimated total <strong id="total" aria-live="polite"></strong></p></div>
+  <div class="two"><button type="button" class="b dark" id="add">Add to Cart</button><button type="button" class="b turq" id="buy">Buy Now</button></div>
+  <ul class="ticks"><li><span data-icon="clock"></span><span id="made"></span></li><li><span data-icon="truck"></span><span><span id="sent"></span> <a href="contact.html">Delivery details</a></span></li><li><span data-icon="check"></span>Your order is final only after we confirm it on WhatsApp.</li></ul>
+</section></div>
+<div class="s" id="missing" hidden><div class="note"><h1>We could not find that product</h1><p>It may have been renamed or removed.</p><a class="b dark" href="shop.html">Browse the shop</a></div></div>
+<section class="s" id="more"><h2>You may also like</h2><div class="grid four" id="related"></div></section>
+</main>
+<footer id="footer"></footer>
+<script src="js/config.js"></script>
+<script src="js/products.js"></script>
+<script src="js/app.js"></script>
+<script src="js/product.js"></script>
+</body>
+</html>
