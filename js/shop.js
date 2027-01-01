@@ -1,47 +1,113 @@
-/* Shop page: search, filters and sorting. */
+/* Shop page: categories, search, filters and sorting. The choices are kept in the link, so Back and shared links work. */
 'use strict';
 {
-  const start = { category: '', color: '', material: '', max: 0, q: '', sort: 'featured' };
-  const top = Math.max(...PRODUCTS.map(p => p.price)), range = $('#max');
-  range.min = Math.min(...PRODUCTS.map(p => p.price)); range.max = top;
-  let f = { ...start, max: top };
+  const START = { category: '', type: '', price: '', option: '', material: '', stock: '', q: '', sort: 'featured' };
+  const PRICES = [['under-15', 'Under $15', n => n < 15], ['15-35', '$15 to $35', n => n >= 15 && n <= 35], ['over-35', 'Over $35', n => n > 35]];
+  const OPTIONS = [['name', 'Add a name', p => !!p.engrave], ['color', 'Choice of colors', p => p.colors.length > 1], ['size', 'Choice of sizes', p => p.sizes.length > 1]];
   const uniq = a => [...new Set(a)];
-  $('#cats').innerHTML = [''].concat(CATEGORIES).map(c => `<button type="button" data-c="${esc(c)}">${esc(c || 'All products')}<span>${c ? PRODUCTS.filter(p => p.category === c).length : PRODUCTS.length}</span></button>`).join('');
-  $('#color').innerHTML += uniq(PRODUCTS.map(p => p.shade)).map(s => `<option>${esc(s)}</option>`).join('');
-  $('#material').innerHTML += uniq(PRODUCTS.flatMap(p => p.materials)).map(s => `<option>${esc(s)}</option>`).join('');
   const plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const materials = uniq(PRODUCTS.flatMap(p => p.materials)), stocks = uniq(PRODUCTS.map(p => p.availability));
+  const cats = CATEGORIES.filter(c => PRODUCTS.some(p => p.category === c.name));
+  const words = new Map(PRODUCTS.map(p => [p.id, plain([p.name, p.category, p.type, p.description, p.search, p.materials, p.colors.length > 1 ? p.colors.map(c => c[0]) : '', p.engrave ? 'personalized gift name' : ''].flat().join(' '))]));
+  let f = { ...START };
+
+  const TESTS = {
+    category: p => p.category === f.category,
+    type: p => p.type === f.type,
+    price: p => PRICES.find(x => x[0] === f.price)[2](p.price),
+    option: p => OPTIONS.find(x => x[0] === f.option)[2](p),
+    material: p => p.materials.includes(f.material),
+    stock: p => p.availability === f.stock,
+    q: p => plain(f.q).split(/[^a-z0-9]+/).filter(Boolean).every(w => words.get(p.id).includes(w) || (w.length > 3 && w.endsWith('s') && words.get(p.id).includes(w.slice(0, -1)))),
+  };
+  /* products that pass every filter, leaving out the ones named in "skip" */
+  const match = (...skip) => PRODUCTS.filter(p => Object.keys(TESTS).every(k => !f[k] || skip.includes(k) || TESTS[k](p)));
+  const SORT = {
+    featured: l => l,
+    new: l => l.map((p, i) => [p, i]).sort((a, b) => b[0].added.localeCompare(a[0].added) || b[1] - a[1]).map(x => x[0]),
+    low: l => [...l].sort((a, b) => a.price - b.price),
+    high: l => [...l].sort((a, b) => b.price - a.price),
+  };
+
+  /* a drop-down with the number of products behind each choice; hidden when there is nothing to choose between */
+  function fill(key, any, choices) {
+    const el = $('#' + key), pool = match(key);
+    el.closest('label').hidden = choices.length < 2;
+    el.innerHTML = `<option value="">${any}</option>` + choices.map(([v, label, test]) => { const n = pool.filter(test).length; return `<option value="${esc(v)}"${n || f[key] === v ? '' : ' disabled'}>${esc(label)} (${n})</option>`; }).join('');
+    el.value = f[key];
+  }
+  const chip = (value, label, n, on) => `<button type="button" data-v="${esc(value)}" aria-pressed="${on}">${esc(label)}<span>${n}</span></button>`;
 
   function draw() {
-    const words = plain(f.q).split(/\s+/).filter(Boolean);
-    let l = PRODUCTS.filter(p => (!f.category || p.category === f.category) && (!f.color || p.shade === f.color) && (!f.material || p.materials.includes(f.material)) && p.price <= f.max
-      && words.every(w => plain([p.name, p.category, p.description, p.shade, p.materials].join(' ')).includes(w)));
-    if (f.sort !== 'featured') l = [...l].sort((a, b) => f.sort === 'low' ? a.price - b.price : b.price - a.price);
-    $('#grid').innerHTML = l.map(card).join('');
-    $('#title').textContent = f.category || (f.color ? f.color + ' prints' : 'Shop all prints');
-    $('#found').textContent = l.length + (l.length === 1 ? ' product' : ' products');
-    $('#empty').hidden = l.length > 0;
-    $('#empty-text').textContent = f.category && !PRODUCTS.some(p => p.category === f.category) ? 'We have not added anything to ' + f.category + ' yet. Tell us what you need and we will say if we can print it.' : 'Nothing matches these filters. Try fewer, or ask us to print it for you.';
-    $('#clear').hidden = !(f.category || f.color || f.material || f.q || f.max < top);
-    $$('#cats button').forEach(b => { const on = b.dataset.c === f.category; b.setAttribute('aria-pressed', on); });
-    $('#color').value = f.color; $('#material').value = f.material; range.value = f.max; $('#max-text').textContent = money(Number(f.max)); $('#sort').value = f.sort;
+    const list = SORT[f.sort](match()), cat = CATEGORIES.find(c => c.name === f.category);
+    const pool = match('category', 'type'), inCat = match('type');
+    $('#cats').innerHTML = chip('', 'All Products', pool.length, !f.category) + cats.map(c => chip(c.name, c.name, pool.filter(p => p.category === c.name).length, c.name === f.category)).join('');
+    const types = cat ? cat.types.filter(t => PRODUCTS.some(p => p.type === t)) : [];
+    $('#types').hidden = types.length < 2;
+    $('#types').innerHTML = cat ? chip('', 'All ' + cat.name, inCat.length, !f.type) + types.map(t => chip(t, t, inCat.filter(p => p.type === t).length, t === f.type)).join('') : '';
+    fill('price', 'Any price', PRICES.filter(r => PRODUCTS.some(p => r[2](p.price))).map(([v, t, test]) => [v, t, p => test(p.price)]));
+    fill('option', 'Any option', OPTIONS.filter(o => PRODUCTS.some(o[2])));
+    fill('material', 'Any material', materials.map(m => [m, m, p => p.materials.includes(m)]));
+    fill('stock', 'Any availability', stocks.map(s => [s, s, p => p.availability === s]));
+    $('#sort').value = f.sort;
     if ($('#q').value !== f.q) $('#q').value = f.q;
+
+    const gifts = f.option === 'name' && !f.category;
+    $('#title').textContent = f.type || f.category || (gifts ? 'Personalized Gifts' : 'Explore Our Collection');
+    $('#intro').textContent = cat ? cat.text : gifts ? 'Pieces that can carry a name, for a gift made for one person.' : '3D printed religious art, Christmas decorations and personalized gifts, made to order.';
+    $('#found').textContent = list.length + (list.length === 1 ? ' product' : ' products');
+    const label = (set, v) => set.find(x => x[0] === v)[1];
+    const on = [f.q.trim() && ['q', 'Search: ' + f.q.trim()], f.price && ['price', label(PRICES, f.price)], f.option && ['option', label(OPTIONS, f.option)], f.material && ['material', f.material], f.stock && ['stock', f.stock]].filter(Boolean);
+    $('#active').hidden = !on.length;
+    $('#active').innerHTML = on.map(([k, t]) => `<button type="button" data-k="${k}" aria-label="Remove filter: ${esc(t)}">${esc(t)}${icon('close', 16)}</button>`).join('') + '<button type="button" class="text" data-k="">Clear all</button>';
+    const inPanel = on.filter(x => x[0] !== 'q').length;
+    $('#toggle-text').textContent = 'Filters' + (inPanel ? ' (' + inPanel + ')' : '');
+
+    $('#grid').innerHTML = list.map(card).join('');
+    $('#empty').hidden = list.length > 0;
+    $('#empty-text').textContent = f.q.trim() ? `We could not find anything for “${f.q.trim()}”${on.length > 1 || f.category ? ' with these filters' : ''}. Check the spelling, try a simpler word, or ask us to print it for you.` : 'Nothing matches these filters together. Remove one, or ask us to print it for you.';
   }
-  const set = o => { Object.assign(f, o); draw(); };
-  /* links such as shop.html#keychains, shop.html#color-red and shop.html#search */
+
+  /* ---------- the link: shop.html#religious-art, #wall-art-reliefs, #personalized-gifts, #price=under-15&sort=low ---------- */
+  function toLink() {
+    const rest = new URLSearchParams(Object.entries(f).filter(([k, v]) => v && v !== START[k] && !(k === 'category' && f.type)));
+    const only = [...rest.keys()].length === 1 && (f.type || f.category);
+    const hash = '#' + (only ? slug(only) : rest);
+    try { history.replaceState(history.state, '', hash); } catch { /* the page works without it */ }
+  }
   function fromLink() {
-    const h = location.hash.slice(1);
-    const c = CATEGORIES.find(x => slug(x) === h), s = uniq(PRODUCTS.map(p => p.shade)).find(x => 'color-' + slug(x) === h);
-    f = { ...start, max: top, category: c || '', color: s || '' }; draw();
+    const h = location.hash.slice(1), got = new URLSearchParams(h.includes('=') ? h : '');
+    const find = (list, v) => list.find(x => x === v || slug(x) === v) || '', allTypes = CATEGORIES.flatMap(c => c.types);
+    f = { ...START };
+    f.type = find(allTypes, got.get('type') || h);
+    f.category = f.type ? CATEGORIES.find(c => c.types.includes(f.type)).name : find(cats.map(c => c.name), got.get('category') || h);
+    const known = (set, k) => set.some(x => x[0] === got.get(k)) ? got.get(k) : '';
+    f.price = known(PRICES, 'price'); f.option = h === 'personalized-gifts' ? 'name' : known(OPTIONS, 'option');
+    f.material = find(materials, got.get('material')); f.stock = find(stocks, got.get('stock'));
+    f.q = (got.get('q') || '').slice(0, 80); f.sort = Object.hasOwn(SORT, got.get('sort') || '') ? got.get('sort') : 'featured';
+    draw(); show();
     if (h === 'search') $('#q').focus({ preventScroll: true });
-    const on = $('#cats [aria-pressed=true]'); $('#cats').scrollLeft = on.offsetLeft - 20;
   }
-  $('#cats').onclick = e => { const b = e.target.closest('button'); if (b) set({ category: b.dataset.c }); };
+  /* on a phone, slide the chosen category into view */
+  const show = () => ['#cats', '#types'].forEach(s => { const on = $(s + ' [aria-pressed=true]'); if (on) $(s).scrollLeft = on.offsetLeft - 20; });
+  const set = o => { Object.assign(f, o); draw(); toLink(); };
+  const reset = () => { set({ ...START, sort: f.sort }); show(); };
+
+  function pick(box, change) {
+    $(box).onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const left = $(box).scrollLeft; set(change(b.dataset.v)); $(box).scrollLeft = left;
+      $$(box + ' button').find(x => x.dataset.v === b.dataset.v)?.focus({ preventScroll: true });
+    };
+  }
+  pick('#cats', v => ({ category: v, type: '' }));
+  pick('#types', v => ({ type: v }));
+  ['price', 'option', 'material', 'stock', 'sort'].forEach(k => { $('#' + k).onchange = e => set({ [k]: e.target.value }); });
+  $('#q').maxLength = 80;
   $('#q').oninput = e => set({ q: e.target.value });
   $('#search-form').onsubmit = e => { e.preventDefault(); $('#q').blur(); };
-  $('#color').onchange = e => set({ color: e.target.value });
-  $('#material').onchange = e => set({ material: e.target.value });
-  $('#sort').onchange = e => set({ sort: e.target.value });
-  range.oninput = e => set({ max: Number(e.target.value) });
-  $('#clear').onclick = () => { set({ ...start, max: top }); $('#cats button').focus(); };
+  $('#active').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) set({ [b.dataset.k]: '' }); else set({ ...START, category: f.category, type: f.type, sort: f.sort }); ($('#active button') || $('#sort')).focus({ preventScroll: true }); };
+  $('#all').onclick = () => { reset(); $('#cats button').focus(); };
+  $('#toggle').onclick = () => { const open = $('#toggle').getAttribute('aria-expanded') !== 'true'; $('#toggle').setAttribute('aria-expanded', open); $('#panel').classList.toggle('open', open); };
   addEventListener('hashchange', fromLink); fromLink();
 }

@@ -1,4 +1,4 @@
-/* Home page: the slideshow at the top, new products, colors and categories. */
+/* Home page: the slideshow at the top, categories, featured pieces and shortcuts. */
 'use strict';
 {
   const list = PRODUCTS.filter(p => p.home), top = $('.top'), show = printer($('#big'));
@@ -33,12 +33,26 @@
     hero.onpointerleave = () => { big.style.transform = ''; };
   }
 
-  const tiles = [['White', '#40e0d0', 'holy-family'], ['Green', '#ffd866', 'saint-therese'], ['Coral', '#bfe3ff', 'heart-of-mary'], ['Red', '#cfc3fa', 'snowman-red-scarf'], ['Brown', '#ffb3a5', 'gingerbread-friend']];
-  $('#colors').innerHTML = tiles.map(([n, bg, best]) => {
-    const same = PRODUCTS.filter(p => p.shade === n), p = same.find(x => x.id === best) || same[0];
-    return p ? `<a href="shop.html#color-${slug(n)}" style="background:${bg}"><img src="${img(p.photos[0])}" alt="" loading="lazy"><span>${n}</span></a>` : '';
+  /* [title, short text, link, background, product shown, which products it holds]. A tile with no products is left out. */
+  const of = t => p => p.type === t;
+  const tiles = [
+    ['Religious Figurines', 'Saints and devotional pieces', 'religious-figurines', '#ffd866', 'saint-therese', of('Religious Figurines')],
+    ['Wall Art & Reliefs', 'Detailed scenes for the home', 'wall-art-reliefs', '#40e0d0', 'holy-family', of('Wall Art & Reliefs')],
+    ['Christmas Characters', 'Snowmen and gingerbread', 'christmas-characters', '#cfc3fa', 'snowman-red-scarf', of('Christmas Characters')],
+    ['Christmas Decorations', 'Trees, houses and trains', 'christmas-decorations', '#ffb3a5', 'christmas-tree', of('Christmas Decorations')],
+    ['Personalized Gifts', 'Add a name to the piece', 'personalized-gifts', '#bfe3ff', 'heart-of-mary', p => p.engrave],
+  ];
+  $('#tiles').innerHTML = tiles.map(([name, text, link, bg, best, test]) => {
+    const all = PRODUCTS.filter(test), p = all.find(x => x.id === best) || all[0];
+    return p ? `<a href="shop.html#${link}" style="background:${bg}"><img src="${img(p.photos[0])}" alt="" loading="lazy"><span><b>${esc(name)}</b><small>${esc(text)}</small></span></a>` : '';
   }).join('');
-  const featured = ['saint-therese', 'little-train', 'last-supper', 'gingerbread-house'].map(byId).filter(Boolean);
-  $('#featured').innerHTML = (featured.length === 4 ? featured : PRODUCTS.slice(0, 4)).map(card).join('');
-  $('#categories').innerHTML = CATEGORIES.map(c => `<li><a href="shop.html#${slug(c)}">${esc(c)}${icon('arrow', 24)}</a></li>`).join('');
+  const featured = PRODUCTS.filter(p => p.featured);
+  $('#featured').innerHTML = (featured.length >= 4 ? featured : PRODUCTS).slice(0, 4).map(card).join('');
+  const ways = [
+    ...CATEGORIES.map(c => [c.name, slug(c.name), p => p.category === c.name]),
+    ['Gifts under $15', 'price=under-15', p => p.price < 15],
+    ['Choose your color', 'option=color', p => p.colors.length > 1],
+  ];
+  $('#ways').innerHTML = ways.map(([name, link, test]) => [name, link, PRODUCTS.filter(test).length]).filter(w => w[2])
+    .map(([name, link, n]) => `<li><a href="shop.html#${link}"><span>${esc(name)} <small>${n}<span class="sr"> products</span></small></span>${icon('arrow', 24)}</a></li>`).join('');
 }

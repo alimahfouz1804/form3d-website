@@ -11,19 +11,29 @@
     document.title = p.name + ' | Form3D';
     $('meta[name=description]').content = p.description;
     $('.top').style.background = p.background;
-    $('#crumb').innerHTML = `<a href="shop.html">Shop</a> / <a href="shop.html#${slug(p.category)}">${esc(p.category)}</a>`;
+    $('#crumb').innerHTML = `<a href="shop.html">Shop</a> / <a href="shop.html#${slug(p.category)}">${esc(p.category)}</a> / <a href="shop.html#${slug(p.type)}">${esc(p.type)}</a>`;
     $('#name').textContent = p.name; $('#text').textContent = p.description;
     $('#like').parentElement.dataset.id = p.id; $('#like').setAttribute('aria-pressed', favs.has(p.id)); $('#like').setAttribute('aria-label', 'Favorite: ' + p.name);
     photo(0);
     $('#thumbs').hidden = p.photos.length < 2;
     $('#thumbs').innerHTML = p.photos.map((f, i) => `<button type="button" aria-label="Photo ${i + 1} of ${p.photos.length}" aria-pressed="${!i}"><img src="${img(f)}" alt=""></button>`).join('');
     $('#colors').innerHTML = p.colors.map(([n, c], i) => `<label title="${esc(n)}"><input type="radio" name="color" value="${esc(n)}"${i ? '' : ' checked'}><i style="background:${esc(c)}"></i><span class="sr">${esc(n)}</span></label>`).join('');
-    $('#photo-note').hidden = p.colors.length < 2;
+    $('#color-row').hidden = p.colors.length < 2;
     $('#size').innerHTML = p.sizes.map(([n, x]) => `<option value="${esc(n)}">${esc(n)}${x ? ' (+' + money(x) + ')' : ''}</option>`).join('');
     $('#material').innerHTML = p.materials.map(m => `<option>${esc(m)}</option>`).join('');
     $('#engrave-row').hidden = !p.engrave; $('#engrave').value = ''; if (p.engrave) $('#engrave-price').textContent = '(optional, +' + money(p.engrave) + ')';
+    /* one size and one material leave nothing to choose: they are listed under "Product details" instead */
+    const pickSize = p.sizes.length > 1, pickMaterial = p.materials.length > 1;
+    $('#size').parentElement.hidden = !pickSize; $('#material').parentElement.hidden = !pickMaterial; $('#choices').hidden = !pickSize && !pickMaterial;
+    $('#stock').textContent = p.availability;
+    $('#specs').innerHTML = [
+      ['Category', p.category + ', ' + p.type], [p.sizes.length > 1 ? 'Sizes' : 'Size', p.sizes.map(s => s[0].replaceAll(' ', '\u00a0')).join(' or ')],
+      ['Material', p.materials.join(' or ')], [p.colors.length > 1 ? 'Colors' : 'Color', p.colors.map(c => c[0]).join(', ')],
+      ['Personalization', p.engrave ? 'A name of up to 24 letters' : 'Not available'], ['Availability', p.availability],
+    ].map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
+    const near = x => (x.type === p.type) + (x.category === p.category);
     const rest = PRODUCTS.filter(x => x.id !== p.id);
-    $('#related').innerHTML = [...rest.filter(x => x.category === p.category), ...rest.filter(x => x.category !== p.category)].slice(0, 4).map(card).join('');
+    $('#related').innerHTML = [...rest].sort((a, b) => near(b) - near(a)).slice(0, 4).map(card).join('');
     sum();
   }
   function photo(i) {

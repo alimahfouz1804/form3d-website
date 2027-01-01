@@ -17,6 +17,7 @@ const ICONS = {
   copy: '<path d="M9 9h11v11H9zM5 15H4V4h11v1"/>',
   clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',
   close: '<path d="M5 5l14 14M19 5 5 19"/>',
+  sliders: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
   play: '<path d="M7 4.500l12 7.500-12 7.500z" fill="currentColor"/>',
 };
@@ -26,7 +27,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
-const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const icon = (n, s = 22) => n === 'wa'
   ? `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><path d="${WA_PATH}"/></svg>`
@@ -117,9 +118,12 @@ $('#menu-button').onclick = () => setMenu(!document.body.classList.contains('men
 addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('menu-open')) { setMenu(false); $('#menu-button').focus(); } });
 matchMedia('(min-width:821px)').addEventListener('change', () => setMenu(false));
 
+const shopLinks = CATEGORIES.filter(c => PRODUCTS.some(p => p.category === c.name)).map(c => `<a href="shop.html#${slug(c.name)}">${esc(c.name)}</a>`).join('');
 $('#footer').innerHTML = `
-  <div class="logo">${logo('#fff', '#40e0d0', '#fff')}</div><span>Imagine, Design, Create.</span>
-  <nav aria-label="Footer">${navLinks([['favorites', 'Favorites'], ['cart', 'Cart']])}</nav>`;
+  <div><div class="logo">${logo('#fff', '#40e0d0', '#fff')}</div><p>Imagine, Design, Create.</p></div>
+  <nav aria-label="Shop"><h2>Shop</h2><a href="shop.html">All products</a>${shopLinks}</nav>
+  <nav aria-label="Help"><h2>Help</h2><a href="create.html">Create your own</a><a href="contact.html">Delivery and contact</a></nav>
+  <nav aria-label="Your order"><h2>Your order</h2><a href="favorites.html">Favorites</a><a href="cart.html">Cart</a></nav>`;
 document.body.insertAdjacentHTML('beforeend', `
   <a class="wa-float" href="${esc(waLink(hello))}" target="_blank" rel="noopener" aria-label="Chat with Form3D on WhatsApp">${icon('wa', 30)}</a>
   <div class="sr" role="status" id="say"></div>`);
@@ -142,9 +146,11 @@ function card(p, i) {
   return `<article data-id="${p.id}">
     <a class="photo" href="product.html#${p.id}" tabindex="-1" aria-hidden="true"><i style="background:${p.background}"></i><img src="${img(p.photos[0])}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}"></a>
     <button class="like" type="button" aria-pressed="${o}" aria-label="Favorite: ${esc(p.name)}">${icon('heart', 21)}</button>
+    <p class="kind">${esc(p.type)}</p>
     <h3><a href="product.html#${p.id}">${esc(p.name)}</a></h3>
-    <dl><dt>Size</dt><dd>${esc(p.sizes[0][0])}</dd><dt>Material</dt><dd>${esc(p.materials.join(' or '))}</dd></dl>
-    <div class="buy"><strong>${p.sizes.length > 1 ? '<small>from</small> ' : ''}${money(p.price)}</strong><button class="add" type="button" aria-label="Add ${esc(p.name)} to cart">Add to cart</button></div>
+    <p class="meta">${esc([p.availability, p.colors.length > 1 ? p.colors.length + ' colors' : '', p.sizes.length > 1 ? p.sizes.length + ' sizes' : ''].filter(Boolean).join(', '))}</p>
+    <div class="buy"><strong>${p.sizes.length > 1 ? '<small>from</small> ' : ''}${money(p.price)}</strong><button class="add" type="button" aria-label="Add ${esc(p.name)} to cart" title="Add to cart">${icon('cart', 21)}</button></div>
+    <a class="view" href="product.html#${p.id}" aria-label="View ${esc(p.name)}">View product</a>
   </article>`;
 }
 /* one listener for every heart and "Add to cart" on the page */
@@ -163,8 +169,8 @@ document.addEventListener('click', e => {
 function addToCart(button, picture, p, options, qty) {
   cart.add(p.id, options, qty);
   say(p.name + ' added to cart');
-  const label = button.dataset.label || (button.dataset.label = button.textContent);
-  const done = () => { showCount(true); button.textContent = 'Added'; button.classList.add('done'); clearTimeout(button.t); button.t = setTimeout(() => { button.textContent = label; button.classList.remove('done'); }, 1600); };
+  const label = button.dataset.label || (button.dataset.label = button.innerHTML);
+  const done = () => { showCount(true); button.innerHTML = button.matches('.add') ? icon('check', 21) : 'Added'; button.classList.add('done'); clearTimeout(button.t); button.t = setTimeout(() => { button.innerHTML = label; button.classList.remove('done'); }, 1600); };
   if (calm || !picture) return done();
   const a = picture.getBoundingClientRect(), b = $('#cart-icon').getBoundingClientRect(), f = document.createElement('img');
   f.src = picture.src; f.alt = ''; f.className = 'fly';

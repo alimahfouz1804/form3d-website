@@ -15,6 +15,8 @@ Online shop for Form3D 3D printed products, with ordering through WhatsApp. Plai
 1. Put its photo in `images`. A cut-out photo with no background looks best.
 2. In `js/products.js`, copy one product block, paste it below and change the text.
 
+The categories are at the top of `js/products.js`. A new product appears in the shop, in the search and in the filters by itself.
+
 ## Pages
 
 | File | Page |

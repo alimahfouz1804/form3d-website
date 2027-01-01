@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shop 3D prints | Form3D</title>
-<meta name="description" content="Search and filter 3D printed home decor, gifts, keychains, toys and miniatures from Form3D.">
-<meta property="og:title" content="Shop 3D prints | Form3D">
-<meta property="og:description" content="Search and filter 3D printed home decor, gifts, keychains, toys and miniatures from Form3D.">
+<title>Shop 3D printed figurines, wall art and gifts | Form3D</title>
+<meta name="description" content="Browse 3D printed religious art, Christmas decorations and personalized gifts from Form3D. Made to order, priced in USD.">
+<meta property="og:title" content="Shop 3D printed figurines, wall art and gifts | Form3D">
+<meta property="og:description" content="Browse 3D printed religious art, Christmas decorations and personalized gifts from Form3D. Made to order, priced in USD.">
 <meta name="theme-color" content="#10233d">
 <link rel="icon" href="images/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
@@ -18,18 +18,23 @@
 <header id="header"></header>
 <main id="main">
 
-<div class="band"><h1 id="title">Shop all prints</h1><form class="search" id="search-form" role="search"><span data-icon="search"></span><label class="sr" for="q">Search products</label><input id="q" type="search" placeholder="Search products" autocomplete="off"></form></div>
+<div class="band"><div><h1 id="title">Explore Our Collection</h1><p id="intro"></p></div><form class="search" id="search-form" role="search"><span data-icon="search"></span><label class="sr" for="q">Search products by name or keyword</label><input id="q" type="search" placeholder="Search by name or keyword" autocomplete="off"></form></div>
 <div class="chips" id="cats" role="group" aria-label="Category"></div>
+<div class="chips types" id="types" role="group" aria-label="Product type" hidden></div>
 <section class="shop">
   <div class="filters"><strong id="found" role="status"></strong>
-    <label>Color<select id="color"><option value="">Any color</option></select></label>
-    <label>Material<select id="material"><option value="">Any material</option></select></label>
-    <label>Price up to <span id="max-text"></span><input type="range" id="max" step="1"></label>
-    <label>Sort by<select id="sort"><option value="featured">Featured</option><option value="low">Price, low to high</option><option value="high">Price, high to low</option></select></label>
-    <button type="button" class="text" id="clear">Clear filters</button></div>
+    <button type="button" class="toggle" id="toggle" aria-expanded="false" aria-controls="panel"><span data-icon="sliders"></span><span id="toggle-text">Filters</span></button>
+    <div id="panel">
+      <label>Price<select id="price"></select></label>
+      <label>Customization<select id="option"></select></label>
+      <label>Material<select id="material"></select></label>
+      <label>Availability<select id="stock"></select></label>
+    </div>
+    <label>Sort by<select id="sort"><option value="featured">Featured</option><option value="new">Newest arrivals</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></label></div>
+  <div class="active" id="active" role="group" aria-label="Active filters" hidden></div>
   <h2 class="sr">Products</h2>
   <div class="grid four" id="grid"></div>
-  <div class="note" id="empty" hidden><h2>Nothing here yet</h2><p id="empty-text"></p><a class="b green" data-wa="Hello Form3D, I am looking for something I could not find in the shop." href="contact.html"><span data-icon="wa"></span>Ask on WhatsApp</a></div>
+  <div class="note" id="empty" hidden><h2>No products found</h2><p id="empty-text"></p><div class="btns"><button type="button" class="b dark" id="all">View all products</button><a class="b green" data-wa="Hello Form3D, I am looking for something I could not find in the shop." href="contact.html"><span data-icon="wa"></span>Ask on WhatsApp</a></div></div>
 </section>
 </main>
 <footer id="footer"></footer>
