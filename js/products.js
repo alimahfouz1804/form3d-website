@@ -19,14 +19,15 @@
    featured      true shows it in "Featured pieces" on the home page (the first four are used)
    ============================================================ */
 
-/* The shop's categories. To add one, copy a line. A category or type with no products stays hidden. */
+/* The shop's categories. To add one, copy a line. A category or type with no products stays hidden,
+   unless it has  soon: true : then it shows "Coming soon" until its first product is added. */
 const CATEGORIES = [
   { name: 'Religious Art', text: 'Figurines and reliefs for the home, the prayer corner or a meaningful gift.',
     types: ['Religious Figurines', 'Wall Art & Reliefs'] },
   { name: 'Home Decor', text: 'Expressive pieces and figurines that give a shelf, a desk or a room its own character.',
     types: ['Home Accents', 'Character Figurines'] },
   { name: 'Ramadan Collection', text: 'Decorations and gifts for the holy month.',
-    types: ['Ramadan Decorations'] },
+    types: ['Ramadan Decorations'], soon: true },
   { name: 'Christmas Collection', text: 'Cheerful characters and decorations for the season.',
     types: ['Christmas Characters', 'Christmas Decorations'] },
 ];

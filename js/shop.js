@@ -7,7 +7,7 @@
   const uniq = a => [...new Set(a)];
   const plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const materials = uniq(PRODUCTS.flatMap(p => p.materials)), stocks = uniq(PRODUCTS.map(p => p.availability));
-  const cats = CATEGORIES.filter(c => PRODUCTS.some(p => p.category === c.name));
+  const cats = CATEGORIES.filter(shown);
   const words = new Map(PRODUCTS.map(p => [p.id, plain([p.name, p.category, p.type, p.description, p.search, p.materials, p.colors.length > 1 ? p.colors.map(c => c[0]) : '', p.engrave ? 'personalized gift name' : ''].flat().join(' '))]));
   let f = { ...START };
 
@@ -41,7 +41,7 @@
   function draw() {
     const list = SORT[f.sort](match()), cat = CATEGORIES.find(c => c.name === f.category);
     const pool = match('category', 'type'), inCat = match('type');
-    $('#cats').innerHTML = chip('', 'All Products', pool.length, !f.category) + cats.map(c => chip(c.name, c.name, pool.filter(p => p.category === c.name).length, c.name === f.category)).join('');
+    $('#cats').innerHTML = chip('', 'All Products', pool.length, !f.category) + cats.map(c => chip(c.name, c.name, PRODUCTS.some(p => p.category === c.name) ? pool.filter(p => p.category === c.name).length : 'Soon', c.name === f.category)).join('');
     const types = cat ? cat.types.filter(t => PRODUCTS.some(p => p.type === t)) : [];
     $('#types').hidden = types.length < 2;
     $('#types').innerHTML = cat ? chip('', 'All ' + cat.name, inCat.length, !f.type) + types.map(t => chip(t, t, inCat.filter(p => p.type === t).length, t === f.type)).join('') : '';
@@ -65,7 +65,12 @@
 
     $('#grid').innerHTML = list.map(card).join('');
     $('#empty').hidden = list.length > 0;
-    $('#empty-text').textContent = f.q.trim() ? `We could not find anything for “${f.q.trim()}”${on.length > 1 || f.category ? ' with these filters' : ''}. Check the spelling, try a simpler word, or ask us to print it for you.` : 'Nothing matches these filters together. Remove one, or ask us to print it for you.';
+    /* a category announced before its first product */
+    const soon = cat && !PRODUCTS.some(p => p.category === cat.name);
+    $('.filters').hidden = soon; if (soon) $('#active').hidden = true;
+    $('#empty-title').textContent = soon ? 'Coming soon' : 'No products found';
+    $('#empty-ask').href = waLink(soon ? `Hello Form3D, I am interested in the ${cat.name}.` : 'Hello Form3D, I am looking for something I could not find in the shop.');
+    $('#empty-text').textContent = soon ? `New pieces for the ${cat.name} will appear here. Have something in mind already? Tell us on WhatsApp.` : f.q.trim() ? `We could not find anything for “${f.q.trim()}”${on.length > 1 || f.category ? ' with these filters' : ''}. Check the spelling, try a simpler word, or ask us to print it for you.` : 'Nothing matches these filters together. Remove one, or ask us to print it for you.';
   }
 
   /* ---------- the link: shop.html#religious-art, #wall-art-reliefs, #personalized-gifts, #price=under-15&sort=low ---------- */

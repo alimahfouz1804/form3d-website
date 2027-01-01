@@ -34,24 +34,25 @@
     hero.onpointerleave = () => { big.style.transform = ''; };
   }
 
-  /* [title, short text, link, background, product shown, which products it holds]. A tile with no products is left out. */
+  /* [title, short text, link, background, product shown, which products it holds]. A tile with no products is left out,
+     unless it has a picture of its own at the end: then it says "Coming soon". */
   const of = t => p => p.type === t;
   const tiles = [
     ['Religious Figurines', 'Saints and devotional pieces', 'religious-figurines', '#ffd866', 'saint-therese', of('Religious Figurines')],
     ['Wall Art & Reliefs', 'Detailed scenes for the home', 'wall-art-reliefs', '#40e0d0', 'holy-family', of('Wall Art & Reliefs')],
-    ['Ramadan Collection', 'Decorations for the holy month', 'ramadan-collection', '#bfe3ff', '', p => p.category === 'Ramadan Collection'],
+    ['Ramadan Collection', 'Decorations for the holy month', 'ramadan-collection', '#1f3a5f', '', p => p.category === 'Ramadan Collection', 'ramadan.svg'],
     ['Home Accents', 'Statement pieces', 'home-accents', '#cfc3fa', 'pouring-coffee-cup', of('Home Accents')],
     ['Character Figurines', 'For desks and shelves', 'character-figurines', '#ffb3a5', 'astronaut-figurine', of('Character Figurines')],
     ['Personalized Gifts', 'Add a name to the piece', 'personalized-gifts', '#bfe3ff', 'heart-of-mary', p => p.engrave],
   ];
-  $('#tiles').innerHTML = tiles.map(([name, text, link, bg, best, test]) => {
+  $('#tiles').innerHTML = tiles.map(([name, text, link, bg, best, test, picture]) => {
     const all = PRODUCTS.filter(test), p = all.find(x => x.id === best) || all[0];
-    return p ? `<a href="shop.html#${link}" style="background:${bg}"><img src="${img(p.photos[0])}" alt="" loading="lazy"><span><b>${esc(name)}</b><small>${esc(text)}</small></span></a>` : '';
+    return p || picture ? `<a href="shop.html#${link}"${p ? '' : ' class="night"'} style="background:${bg}"><img src="${img(p ? p.photos[0] : picture)}" alt="" loading="lazy"><span><b>${esc(name)}</b><small>${esc(p ? text : 'Coming soon')}</small></span></a>` : '';
   }).join('');
   const featured = PRODUCTS.filter(p => p.featured);
   $('#featured').innerHTML = (featured.length >= 4 ? featured : PRODUCTS).slice(0, 4).map(card).join('');
   const ways = [
-    ...CATEGORIES.map(c => [c.name, slug(c.name), p => p.category === c.name]),
+    ...CATEGORIES.filter(c => !c.soon || PRODUCTS.some(p => p.category === c.name)).map(c => [c.name, slug(c.name), p => p.category === c.name]),
     ['Gifts under $15', 'price=under-15', p => priced(p) && p.price < 15],
     ['Choose your color', 'option=color', p => p.colors.length > 1],
     ['Newest arrivals', 'sort=new'],

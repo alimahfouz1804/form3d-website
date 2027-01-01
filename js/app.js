@@ -36,6 +36,7 @@ const img = f => 'images/' + f;
 /* a product whose price is not decided yet cannot go in the cart: the customer asks on WhatsApp instead */
 const priced = p => typeof p.price === 'number';
 const askText = p => `Hello Form3D, how much is the ${p.name}?`;
+const shown = c => c.soon || PRODUCTS.some(p => p.category === c.name);
 const byId = id => PRODUCTS.find(p => p.id === id);
 const goodName = v => v.trim().length > 1;
 /* restart a CSS animation class */
@@ -121,7 +122,7 @@ $('#menu-button').onclick = () => setMenu(!document.body.classList.contains('men
 addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('menu-open')) { setMenu(false); $('#menu-button').focus(); } });
 matchMedia('(min-width:821px)').addEventListener('change', () => setMenu(false));
 
-const shopLinks = CATEGORIES.filter(c => PRODUCTS.some(p => p.category === c.name)).map(c => `<a href="shop.html#${slug(c.name)}">${esc(c.name)}</a>`).join('');
+const shopLinks = CATEGORIES.filter(shown).map(c => `<a href="shop.html#${slug(c.name)}">${esc(c.name)}</a>`).join('');
 $('#footer').innerHTML = `
   <div><div class="logo">${logo('#fff', '#40e0d0', '#fff')}</div><p>Imagine, Design, Create.</p></div>
   <nav aria-label="Shop"><h2>Shop</h2><a href="shop.html">All products</a>${shopLinks}</nav>
