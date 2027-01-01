@@ -10,4 +10,5 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: curl --fail --silent --show-error --retry 3 -o /dev/null -H "apikey: sb_publishable_gGB7MivbNo9bsZ7-Fn9AGQ_KX06MVaU" https://pbxydibqbgqqfcdnsvbp.supabase.co/rest/v1/rpc/shop
+      - run: |
+          curl --fail --silent --show-error --retry 3 -o /dev/null -H "apikey: sb_publishable_gGB7MivbNo9bsZ7-Fn9AGQ_KX06MVaU" https://pbxydibqbgqqfcdnsvbp.supabase.co/rest/v1/rpc/shop
