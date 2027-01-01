@@ -32,7 +32,9 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const icon = (n, s = 22) => n === 'wa'
   ? `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><path d="${WA_PATH}"/></svg>`
   : `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
-const img = f => 'images/' + f;
+/* photos added in the dashboard have a full address; a name ending in -full is a whole photo, not a cut-out */
+const img = f => /^https?:/.test(f) ? f : 'images/' + f;
+const whole = f => /-full\.\w+$/.test(f);
 /* a product whose price is not decided yet cannot go in the cart: the customer asks on WhatsApp instead */
 const priced = p => typeof p.price === 'number';
 const askText = p => `Hello Form3D, how much is the ${p.name}?`;
@@ -53,9 +55,9 @@ const clampQty = n => Math.min(MAX, Math.max(1, Math.round(Number(n)) || 1));
 /* Prices always come from products.js, never from what was saved earlier. */
 function unitPrice(p, o) {
   const s = p.sizes.find(x => x[0] === o.size) || p.sizes[0];
-  return p.price + s[1] + (o.engrave && p.engrave ? p.engrave : 0);
+  return p.price + (s ? s[1] : 0) + (o.engrave && p.engrave ? p.engrave : 0);
 }
-const defaults = p => ({ size: p.sizes[0][0], color: p.colors[0][0], material: p.materials[0], engrave: '' });
+const defaults = p => ({ size: p.sizes[0]?.[0] || '', color: p.colors[0]?.[0] || '', material: p.materials[0] || '', engrave: '' });
 const lineKey = l => [l.id, l.size, l.color, l.material, l.engrave].join('|');
 const cart = {
   lines() {
@@ -148,7 +150,7 @@ addEventListener('storage', () => { showCount(); document.dispatchEvent(new Even
 function card(p, i) {
   const o = favs.has(p.id);
   return `<article data-id="${p.id}">
-    <a class="photo" href="product.html#${p.id}" tabindex="-1" aria-hidden="true"><i style="background:${p.background}"></i><img src="${img(p.photos[0])}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}"></a>
+    <a class="photo${whole(p.photos[0]) ? ' whole' : ''}" href="product.html#${p.id}" tabindex="-1" aria-hidden="true"><i style="background:${p.background}"></i><img src="${img(p.photos[0])}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}"></a>
     <button class="like" type="button" aria-pressed="${o}" aria-label="Favorite: ${esc(p.name)}">${icon('heart', 21)}</button>
     <p class="kind">${esc(p.type)}</p>
     <h3><a href="product.html#${p.id}">${esc(p.name)}</a></h3>
@@ -195,13 +197,13 @@ function printer(box) {
   const old = $('.old', box), now = $('.new', box), ob = $('.ob', box), noz = $('.nozzle', box);
   return (src, alt) => {
     if (now.getAttribute('src')) { old.src = now.src; old.hidden = false; play(old, 'leave'); }
-    now.src = src; now.alt = alt;
+    now.src = src; now.alt = alt; box.classList.toggle('whole', whole(src));
     if (!calm) { play(now, 'print'); play(noz, 'run'); play(ob, 'land'); }
   };
 }
 
 /* ---------- color strips between pages ---------- */
-const STRIPS = PRODUCTS.filter(p => p.home).slice(0, 5);
+const STRIPS = [...PRODUCTS.filter(p => p.home), ...PRODUCTS.filter(p => !p.home)].slice(0, 5);
 let moving = false;
 function strips() {
   const w = document.createElement('div'); w.className = 'strips'; w.setAttribute('aria-hidden', 'true');

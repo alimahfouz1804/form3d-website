@@ -4,7 +4,9 @@
   const form = $('#details'), val = n => form.elements[n].value.trim();
   const d = new Date(), two = n => String(n).padStart(2, '0');
   const code = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return 'F3D-' + two(d.getMonth() + 1) + two(d.getDate()) + '-' + (a[0] % 9000 + 1000); };
-  let ref = code();
+  let ref = code(), id = crypto.randomUUID();
+  const DB = DATABASE.url && DATABASE.key;
+  if (DB) $('#privacy').textContent = 'Form3D uses these only to prepare your order. They are saved with the order so the shop can follow it.';
   const options = l => [l.size, l.color, l.material, l.engrave && 'name: “' + l.engrave + '”'].filter(Boolean);
 
   function message() {
@@ -56,9 +58,16 @@
   $('#send').addEventListener('click', e => {
     const bad = Object.keys(rules).filter(n => !check(n));
     if (bad.length || !cart.lines().length) { e.preventDefault(); if (bad.length) form.elements[bad[0]].focus(); return; }
+    if (DB) saveOrder();
     $('#again').href = $('#send').href; $('#code').textContent = ref; $('#copy').dataset.text = message();
     setTimeout(() => { $('#cart').hidden = true; $('#waiting').hidden = false; scrollTo({ top: 0, behavior: 'instant' }); $('#waiting h1').focus(); }, 350);
   });
+  /* a copy for the shop's dashboard. The WhatsApp message is still what sends the order, so a failure here stops nothing. */
+  function saveOrder(again) {
+    const o = { id, ref, name: val('name'), phone: val('phone'), area: val('area'), link: val('link'), note: val('note'), photo: form.elements.photo.checked, items: cart.lines() };
+    fetch(DATABASE.url + '/rest/v1/rpc/place_order', { method: 'POST', keepalive: true, headers: { apikey: DATABASE.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ o }) })
+      .catch(() => { if (!again) setTimeout(() => saveOrder(true), 3000); });
+  }
   $('#copy').onclick = async () => {
     const t = $('#copy').dataset.text, b = $('#copy span'); let ok = false;
     try { await navigator.clipboard.writeText(t); ok = true; } catch {
@@ -67,7 +76,7 @@
     b.textContent = ok ? 'Copied' : 'Could not copy'; setTimeout(() => { b.textContent = 'Copy the message'; }, 1800);
   };
   $('#back').onclick = () => { $('#waiting').hidden = true; $('#cart').hidden = false; draw(); };
-  $('#clear').onclick = () => { cart.save([]); form.reset(); ref = code(); $('#waiting').hidden = true; $('#cart').hidden = false; draw(); $('#empty a').focus(); };
+  $('#clear').onclick = () => { cart.save([]); form.reset(); ref = code(); id = crypto.randomUUID(); $('#waiting').hidden = true; $('#cart').hidden = false; draw(); $('#empty a').focus(); };
   document.addEventListener('form3d:changed', draw);
   $('#number-note').hidden = !!SETTINGS.whatsapp;
   if (SETTINGS.deliveryCost) $('#delivery').textContent = SETTINGS.deliveryCost;

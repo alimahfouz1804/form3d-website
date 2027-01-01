@@ -32,6 +32,14 @@ const CATEGORIES = [
     types: ['Christmas Characters', 'Christmas Decorations'] },
 ];
 
+/* the home page tile of each type: [ short text, background ] */
+const TYPE_TILES = {
+  'Religious Figurines': ['Saints and devotional pieces', '#ffd866'],
+  'Wall Art & Reliefs': ['Detailed scenes for the home', '#40e0d0'],
+  'Home Accents': ['Statement pieces', '#cfc3fa'],
+  'Character Figurines': ['For desks and shelves', '#ffb3a5'],
+};
+
 const PRODUCTS = [
   {
     id: 'pouring-coffee-cup', name: 'Pouring Coffee Cup', type: 'Home Accents', price: null,
@@ -167,7 +175,10 @@ const PRODUCTS = [
 ].filter(p => !p.hidden);
 
 /* filled in from the lists above */
-PRODUCTS.forEach(p => {
-  p.sizes ||= []; p.colors ||= []; p.materials ||= [];
-  p.category = (CATEGORIES.find(c => c.types.includes(p.type)) || CATEGORIES[0]).name;
-});
+function completeProducts() {
+  PRODUCTS.forEach(p => {
+    p.sizes ||= []; p.colors ||= []; p.materials ||= [];
+    p.category = (CATEGORIES.find(c => c.types.includes(p.type)) || CATEGORIES[0]).name;
+  });
+}
+completeProducts();

@@ -1,7 +1,7 @@
 /* Home page: the slideshow at the top, categories, featured pieces and shortcuts. */
 'use strict';
 {
-  const list = PRODUCTS.filter(p => p.home), top = $('.top'), show = printer($('#big'));
+  const chosen = PRODUCTS.filter(p => p.home), list = chosen.length ? chosen : PRODUCTS.slice(0, 5), top = $('.top'), show = printer($('#big'));
   let cur = 0, auto = !calm, clock = 0;
   $('#pick').insertAdjacentHTML('afterbegin', list.map(p => `<button type="button" class="dot" aria-label="${esc(p.name)}" style="background:${p.background}"><img src="${img(p.photos[0])}" alt=""></button>`).join(''));
   const dots = $$('.dot');
@@ -34,21 +34,16 @@
     hero.onpointerleave = () => { big.style.transform = ''; };
   }
 
-  /* [title, short text, link, background, product shown, which products it holds]. A tile with no products is left out,
-     unless it has a picture of its own at the end: then it says "Coming soon". */
-  const of = t => p => p.type === t;
-  const tiles = [
-    ['Religious Figurines', 'Saints and devotional pieces', 'religious-figurines', '#ffd866', 'saint-therese', of('Religious Figurines')],
-    ['Wall Art & Reliefs', 'Detailed scenes for the home', 'wall-art-reliefs', '#40e0d0', 'holy-family', of('Wall Art & Reliefs')],
-    ['Ramadan Collection', 'Decorations for the holy month', 'ramadan-collection', '#1f3a5f', '', p => p.category === 'Ramadan Collection', 'ramadan.svg'],
-    ['Home Accents', 'Statement pieces', 'home-accents', '#cfc3fa', 'pouring-coffee-cup', of('Home Accents')],
-    ['Character Figurines', 'For desks and shelves', 'character-figurines', '#ffb3a5', 'astronaut-figurine', of('Character Figurines')],
-    ['Personalized Gifts', 'Add a name to the piece', 'personalized-gifts', '#bfe3ff', 'heart-of-mary', p => p.engrave],
-  ];
-  $('#tiles').innerHTML = tiles.map(([name, text, link, bg, best, test, picture]) => {
-    const all = PRODUCTS.filter(test), p = all.find(x => x.id === best) || all[0];
-    return p || picture ? `<a href="shop.html#${link}"${p ? '' : ' class="night"'} style="background:${bg}"><img src="${img(p ? p.photos[0] : picture)}" alt="" loading="lazy"><span><b>${esc(name)}</b><small>${esc(p ? text : 'Coming soon')}</small></span></a>` : '';
-  }).join('');
+  /* one tile for each type that has products, "Coming soon" tiles, and the gifts; six fit in the row */
+  const tile = (name, text, link, bg, picture, night) => `<a href="shop.html#${link}"${night ? ' class="night"' : ''} style="background:${bg}"><img src="${img(picture)}" alt="" loading="lazy"><span><b>${esc(name)}</b><small>${esc(text)}</small></span></a>`;
+  const deep = c => [1, 3, 5].reduce((n, i) => n + parseInt(c.slice(i, i + 2), 16) * [.3, .59, .11][(i - 1) / 2], 0) < 110;   // dark background: white text
+  const used = [], tiles = CATEGORIES.flatMap(c => {
+    const types = c.types.filter(t => PRODUCTS.some(p => p.type === t));
+    if (!types.length) return c.soon ? [tile(c.name, 'Coming soon', slug(c.name), '#1f3a5f', /ramadan/i.test(c.name) ? 'ramadan.svg' : 'icon.svg', true)] : [];
+    return types.map(t => { const p = PRODUCTS.find(x => x.type === t), [text, bg] = TYPE_TILES[t] || ['', p.background]; used.push(p); return tile(t, text, slug(t), bg, p.photos[0], deep(bg)); });
+  });
+  const named = PRODUCTS.filter(p => p.engrave), gift = named.find(p => !used.includes(p)) || named[0];
+  $('#tiles').innerHTML = tiles.slice(0, gift ? 5 : 6).join('') + (gift ? tile('Personalized Gifts', 'Add a name to the piece', 'personalized-gifts', '#bfe3ff', gift.photos[0]) : '');
   const featured = PRODUCTS.filter(p => p.featured);
   $('#featured').innerHTML = (featured.length >= 4 ? featured : PRODUCTS).slice(0, 4).map(card).join('');
   const ways = [
