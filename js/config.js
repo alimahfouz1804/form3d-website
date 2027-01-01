@@ -6,7 +6,7 @@
 /* The dashboard's database (Supabase). With both lines filled in, products, categories and the settings below come from
    the dashboard (admin.html); this file and products.js are then only a spare copy for when the database cannot be reached.
    The key is the public one: it only lets visitors read the shop and send an order. */
-const DATABASE = { url: '', key: '' };
+const DATABASE = { url: 'https://pbxydibqbgqqfcdnsvbp.supabase.co', key: 'sb_publishable_gGB7MivbNo9bsZ7-Fn9AGQ_KX06MVaU' };
 
 const SETTINGS = {
   // Your WhatsApp number with country code, digits only. Example for Lebanon: '96170123456'

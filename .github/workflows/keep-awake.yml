@@ -1,0 +1,13 @@
+# Reads the shop once a day, so the free Supabase database is less likely to be paused for inactivity.
+name: Keep the database awake
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl --fail --silent --show-error --retry 3 -o /dev/null -H "apikey: sb_publishable_gGB7MivbNo9bsZ7-Fn9AGQ_KX06MVaU" https://pbxydibqbgqqfcdnsvbp.supabase.co/rest/v1/rpc/shop
