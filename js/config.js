@@ -12,7 +12,7 @@ const SETTINGS = {
 
   // Shown on the contact page and in the footer
   email: '',
-  instagram: '',            // example: 'form3d.lb'
+  instagram: 'form3d.lb',   // the page name, without @
   hours: '',                // example: 'Monday to Saturday, 9 to 6'
 
   // Shown on the product, cart and contact pages
