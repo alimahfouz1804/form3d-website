@@ -3,7 +3,8 @@
 'use strict';
 (async () => {
   const next = document.currentScript.dataset.next.split(' ');
-  const run = () => next.forEach(src => { const s = document.createElement('script'); s.src = src; s.async = false; document.body.append(s); });
+  const root = document.documentElement;
+  const run = () => next.forEach((src, i) => { const s = document.createElement('script'); s.src = src; s.async = false; if (i === next.length - 1) s.onload = s.onerror = () => root.classList.remove('asking'); document.body.append(s); });
   if (!DATABASE.url || !DATABASE.key) return run();
 
   const KEY = 'form3d.shop', FRESH = 60e3;
@@ -12,6 +13,7 @@
   const age = saved ? Date.now() - saved.at : Infinity;
   let shop = age >= 0 && age < FRESH ? saved.shop : null;      // moving between pages does not ask again
   if (!shop) {
+    root.classList.add('asking');                              // the page appears once it is filled in
     try {
       const r = await fetch(DATABASE.url + '/rest/v1/rpc/shop', { headers: { apikey: DATABASE.key }, signal: AbortSignal.timeout(4000) });
       if (!r.ok) throw new Error(r.status);
