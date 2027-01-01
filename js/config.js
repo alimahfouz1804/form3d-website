@@ -5,7 +5,7 @@
    ============================================================ */
 const SETTINGS = {
   // Your WhatsApp number with country code, digits only. Example for Lebanon: '96170123456'
-  whatsapp: '',
+  whatsapp: '96171183679',
 
   // true shows a small bar saying prices are samples. Change to false when your prices are right.
   preview: true,
