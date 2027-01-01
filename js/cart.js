@@ -13,7 +13,7 @@
     const l = cart.lines(), out = ['New order for Form3D (' + ref + ')', '', 'Name: ' + (val('name') || '...'), 'Phone: ' + (val('phone') || '...')];
     if (val('area')) out.push('Delivery area: ' + val('area'));
     out.push('');
-    l.forEach(x => { const p = byId(x.id); out.push(x.qty + ' x ' + p.name + ', ' + money(unitPrice(p, x) * x.qty), '   ' + options(x).join(', ')); });
+    l.forEach(x => { const p = byId(x.id); out.push(x.qty + ' x ' + p.name + ', ' + money(unitPrice(p, x) * x.qty), '   ' + options(x).concat(p.discount ? p.discount + '% off' : []).join(', ')); });
     if (val('link')) out.push('', 'Reference link: ' + val('link'));
     if (val('note')) out.push('', 'Instructions: ' + val('note'));
     if (form.elements.photo.checked) out.push('', 'I will attach a reference photo in this chat.');
@@ -29,7 +29,7 @@
     $('#order').hidden = !l.length; $('#empty').hidden = l.length > 0;
     $('#lines').innerHTML = l.map((x, i) => { const p = byId(x.id); return `<li data-i="${i}">
       <a class="mini" href="product.html#${p.id}" style="background:${p.background}" tabindex="-1" aria-hidden="true"><img src="${img(p.photos[0])}" alt=""></a>
-      <div class="what"><a href="product.html#${p.id}">${esc(p.name)}</a><p>${options(x).map(esc).join(', ')}</p>
+      <div class="what"><a href="product.html#${p.id}">${esc(p.name)}</a><p>${options(x).concat(p.discount ? p.discount + '% off' : []).map(esc).join(', ')}</p>
       <div class="row"><div class="qty"><button type="button" data-d="-1" aria-label="One less ${esc(p.name)}"${x.qty <= 1 ? ' disabled' : ''}>${icon('minus', 18)}</button><input inputmode="numeric" value="${x.qty}" aria-label="Quantity of ${esc(p.name)}"><button type="button" data-d="1" aria-label="One more ${esc(p.name)}"${x.qty >= MAX ? ' disabled' : ''}>${icon('plus', 18)}</button></div>
       <button type="button" class="remove" aria-label="Remove ${esc(p.name)}">${icon('trash')}</button></div></div>
       <strong>${money(unitPrice(p, x) * x.qty)}</strong></li>`; }).join('');

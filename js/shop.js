@@ -3,7 +3,7 @@
 {
   const START = { category: '', type: '', price: '', option: '', material: '', stock: '', q: '', sort: 'featured' };
   const PRICES = [['under-15', 'Under $15', n => n < 15], ['15-35', '$15 to $35', n => n >= 15 && n <= 35], ['over-35', 'Over $35', n => n > 35]];
-  const OPTIONS = [['name', 'Add a name', p => !!p.engrave], ['color', 'Choice of colors', p => p.colors.length > 1], ['size', 'Choice of sizes', p => p.sizes.length > 1]];
+  const OPTIONS = [['sale', 'On sale', p => priced(p) && !!p.discount], ['name', 'Add a name', p => !!p.engrave], ['color', 'Choice of colors', p => p.colors.length > 1], ['size', 'Choice of sizes', p => p.sizes.length > 1]];
   const uniq = a => [...new Set(a)];
   const plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const materials = uniq(PRODUCTS.flatMap(p => p.materials)), stocks = uniq(PRODUCTS.map(p => p.availability));
@@ -14,7 +14,7 @@
   const TESTS = {
     category: p => p.category === f.category,
     type: p => p.type === f.type,
-    price: p => priced(p) && PRICES.find(x => x[0] === f.price)[2](p.price),
+    price: p => priced(p) && PRICES.find(x => x[0] === f.price)[2](nowPrice(p)),
     option: p => OPTIONS.find(x => x[0] === f.option)[2](p),
     material: p => p.materials.includes(f.material),
     stock: p => p.availability === f.stock,
@@ -25,8 +25,8 @@
   const SORT = {
     featured: l => l,
     new: l => l.map((p, i) => [p, i]).sort((a, b) => b[0].added.localeCompare(a[0].added) || b[1] - a[1]).map(x => x[0]),
-    low: l => [...l].sort((a, b) => (a.price ?? 1e9) - (b.price ?? 1e9)),
-    high: l => [...l].sort((a, b) => (b.price ?? -1) - (a.price ?? -1)),
+    low: l => [...l].sort((a, b) => (priced(a) ? nowPrice(a) : 1e9) - (priced(b) ? nowPrice(b) : 1e9)),
+    high: l => [...l].sort((a, b) => (priced(b) ? nowPrice(b) : -1) - (priced(a) ? nowPrice(a) : -1)),
   };
 
   /* a drop-down with the number of products behind each choice; hidden when there is nothing to choose between */
@@ -45,7 +45,7 @@
     const types = cat ? cat.types.filter(t => PRODUCTS.some(p => p.type === t)) : [];
     $('#types').hidden = types.length < 2;
     $('#types').innerHTML = cat ? chip('', 'All ' + cat.name, inCat.length, !f.type) + types.map(t => chip(t, t, inCat.filter(p => p.type === t).length, t === f.type)).join('') : '';
-    fill('price', 'Any price', PRICES.filter(r => PRODUCTS.some(p => priced(p) && r[2](p.price))).map(([v, t, test]) => [v, t, p => priced(p) && test(p.price)]));
+    fill('price', 'Any price', PRICES.filter(r => PRODUCTS.some(p => priced(p) && r[2](nowPrice(p)))).map(([v, t, test]) => [v, t, p => priced(p) && test(nowPrice(p))]));
     fill('option', 'Any option', OPTIONS.filter(o => PRODUCTS.some(o[2])));
     fill('material', 'Any material', materials.map(m => [m, m, p => p.materials.includes(m)]));
     fill('stock', 'Any availability', stocks.map(s => [s, s, p => p.availability === s]));

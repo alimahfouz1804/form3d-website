@@ -46,7 +46,8 @@
     $('#price').classList.toggle('ask', !priced(p));
     if (!priced(p)) { $('#price').textContent = 'Ask for price'; return; }
     $('#color-name').textContent = o.color; $('#qty').value = qty;
-    $('#price').textContent = money(unitPrice(p, o)); $('#total').textContent = money(unitPrice(p, o) * qty);
+    const full = unitPrice({ ...p, discount: 0 }, o);
+    $('#price').innerHTML = was(p, full) + money(unitPrice(p, o)) + (p.discount ? ` <span class="off">-${p.discount}%</span>` : ''); $('#total').textContent = money(unitPrice(p, o) * qty);
     $('#less').disabled = qty <= 1; $('#plus').disabled = qty >= MAX;
   }
   $('#thumbs').onclick = e => { const b = e.target.closest('button'); if (b) photo($$('#thumbs button').indexOf(b)); };

@@ -24,7 +24,7 @@
   if (shop && shop.products && shop.products.length) {
     Object.assign(SETTINGS, shop.settings);
     CATEGORIES.splice(0, Infinity, ...shop.categories.map(c => ({ ...c, types: c.types.map(t => t.name) })));
-    shop.categories.forEach(c => c.types.forEach(t => { TYPE_TILES[t.name] = [t.text, t.background]; }));
+    shop.categories.forEach(c => c.types.forEach(t => { TYPE_TILES[t.name] = [t.text, t.background, t.photo]; }));
     PRODUCTS.splice(0, Infinity, ...shop.products.map(p => ({ ...p, engrave: p.engrave ?? undefined })));
     completeProducts();
   }

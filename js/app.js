@@ -37,6 +37,10 @@ const img = f => /^https?:/.test(f) ? f : 'images/' + f;
 const whole = f => /-full\.\w+$/.test(f);
 /* a product whose price is not decided yet cannot go in the cart: the customer asks on WhatsApp instead */
 const priced = p => typeof p.price === 'number';
+/* a discount is a percentage set in the dashboard; it is taken off the piece, in whole cents, like the database does */
+const cut = (p, n) => p.discount ? Math.round(Math.round(n * 100) * (100 - p.discount) / 100) / 100 : n;
+const nowPrice = p => cut(p, p.price);
+const was = (p, n) => p.discount ? `<s><span class="sr">Before: </span>${money(n)}</s> ` : '';
 const askText = p => `Hello Form3D, how much is the ${p.name}?`;
 const shown = c => c.soon || PRODUCTS.some(p => p.category === c.name);
 const byId = id => PRODUCTS.find(p => p.id === id);
@@ -55,7 +59,7 @@ const clampQty = n => Math.min(MAX, Math.max(1, Math.round(Number(n)) || 1));
 /* Prices always come from products.js, never from what was saved earlier. */
 function unitPrice(p, o) {
   const s = p.sizes.find(x => x[0] === o.size) || p.sizes[0];
-  return p.price + (s ? s[1] : 0) + (o.engrave && p.engrave ? p.engrave : 0);
+  return cut(p, p.price + (s ? s[1] : 0)) + (o.engrave && p.engrave ? p.engrave : 0);
 }
 const defaults = p => ({ size: p.sizes[0]?.[0] || '', color: p.colors[0]?.[0] || '', material: p.materials[0] || '', engrave: '' });
 const lineKey = l => [l.id, l.size, l.color, l.material, l.engrave].join('|');
@@ -133,6 +137,7 @@ $('#footer').innerHTML = `
 document.body.insertAdjacentHTML('beforeend', `
   <a class="wa-float" href="${esc(waLink(hello))}" target="_blank" rel="noopener" aria-label="Chat with Form3D on WhatsApp">${icon('wa', 30)}</a>
   <div class="sr" role="status" id="say"></div>`);
+if (SETTINGS.news) $('#header').insertAdjacentHTML('beforebegin', `<p class="preview news">${esc(SETTINGS.news)}</p>`);
 if (SETTINGS.preview) $('#header').insertAdjacentHTML('beforebegin', '<p class="preview">Preview: prices and product details are samples.</p>');
 $$('[data-wa]').forEach(a => { a.href = waLink(a.dataset.wa || hello); a.target = '_blank'; a.rel = 'noopener'; });
 $$('[data-icon]').forEach(e => { e.innerHTML = icon(e.dataset.icon, e.dataset.size || 22) + e.innerHTML; });
@@ -151,11 +156,11 @@ function card(p, i) {
   const o = favs.has(p.id);
   return `<article data-id="${p.id}">
     <a class="photo${whole(p.photos[0]) ? ' whole' : ''}" href="product.html#${p.id}" tabindex="-1" aria-hidden="true"><i style="background:${p.background}"></i><img src="${img(p.photos[0])}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}"></a>
-    <button class="like" type="button" aria-pressed="${o}" aria-label="Favorite: ${esc(p.name)}">${icon('heart', 21)}</button>
+    ${priced(p) && p.discount ? `<span class="off">-${p.discount}%</span>` : ''}<button class="like" type="button" aria-pressed="${o}" aria-label="Favorite: ${esc(p.name)}">${icon('heart', 21)}</button>
     <p class="kind">${esc(p.type)}</p>
     <h3><a href="product.html#${p.id}">${esc(p.name)}</a></h3>
     <p class="meta">${esc([p.availability, p.colors.length > 1 ? p.colors.length + ' colors' : '', p.sizes.length > 1 ? p.sizes.length + ' sizes' : ''].filter(Boolean).join(', '))}</p>
-    <div class="buy">${priced(p) ? `<strong>${p.sizes.length > 1 ? '<small>from</small> ' : ''}${money(p.price)}</strong><button class="add" type="button" aria-label="Add ${esc(p.name)} to cart" title="Add to cart">${icon('cart', 21)}</button>`
+    <div class="buy">${priced(p) ? `<strong>${p.sizes.length > 1 ? '<small>from</small> ' : ''}${was(p, p.price)}${money(nowPrice(p))}</strong><button class="add" type="button" aria-label="Add ${esc(p.name)} to cart" title="Add to cart">${icon('cart', 21)}</button>`
       : `<strong class="ask">Ask for price</strong><a class="add" href="${esc(waLink(askText(p)))}" target="_blank" rel="noopener" aria-label="Ask for the price of ${esc(p.name)} on WhatsApp" title="Ask on WhatsApp">${icon('wa', 21)}</a>`}</div>
     <a class="view" href="product.html#${p.id}" aria-label="View ${esc(p.name)}">View product</a>
   </article>`;

@@ -94,7 +94,7 @@ async function enter() {
   if (!await rest('rpc/am_i_owner', { method: 'POST', body: {} })) { keep(null); throw new Error('This account is not an owner of the shop.'); }
   await load(); route();
 }
-const PAGES = { orders: ['Orders', ordersPage], products: ['Products', productsPage], categories: ['Categories', categoriesPage], settings: ['Settings', settingsPage] };
+const PAGES = { orders: ['Orders', ordersPage], products: ['Products', productsPage], discounts: ['Discounts', discountsPage], home: ['Home page', homePage], sales: ['Sales', salesPage], categories: ['Categories', categoriesPage], settings: ['Settings', settingsPage] };
 let shownHash = '';
 function route() {
   if (!session) return;
@@ -103,6 +103,7 @@ function route() {
   const [name, id] = location.hash.slice(1).split('/'), key = PAGES[name] ? name : 'orders', waiting = orders.filter(o => o.status === 'new').length;
   document.title = PAGES[key][0] + ' | Form3D dashboard';
   app.innerHTML = `<header class="bar"><span class="word">Form<span>3D</span></span><nav aria-label="Dashboard">${Object.entries(PAGES).map(([k, [t]]) => `<a href="#${k}"${k === key ? ' aria-current="page"' : ''}>${t}${k === 'orders' && waiting ? `<b aria-label="${waiting} to check">${waiting}</b>` : ''}</a>`).join('')}</nav><a href="index.html" target="_blank" rel="noopener">See the website</a></header><div class="page"></div>`;
+  const on = $('.bar [aria-current]'), strip = on.parentElement; strip.scrollLeft = on.offsetLeft - strip.offsetLeft - 60;
   PAGES[key][1]($('.page'), id && decodeURIComponent(id)); scrollTo(0, 0);
 }
 addEventListener('hashchange', () => { if (location.hash !== shownHash) route(); });
@@ -120,7 +121,7 @@ function ordersPage(page) {
       <p class="hint">An order appears here when a customer opens WhatsApp with it. It is only real once their message arrives in your WhatsApp. Then set it to Confirmed.</p>
       <div class="chips">${[['', 'All'], ...Object.entries(STATUS)].filter(([k]) => !k || count(k) || k === orderFilter).map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === orderFilter}">${t}<span>${count(k)}</span></button>`).join('')}</div>
       <div class="rows">${list.map(o => `<details class="order-row" data-id="${o.id}"><summary><span class="tag ${o.status}">${STATUS[o.status]}</span><div><b>${esc(o.name)}</b><p>${esc(o.items.map(i => i.qty + ' × ' + i.name).join(', '))}</p></div><strong>${money(o.total)}</strong><time class="hint" datetime="${o.created_at}">${day(o.created_at)}</time>${icon('next')}</summary>
-        <div class="inside"><div><ul>${o.items.map(i => `<li>${pic(i.photo, i.background)}<div><b>${i.qty} × ${esc(i.name)}</b><p>${esc([i.size, i.color, i.material, i.engrave && 'name: “' + i.engrave + '”'].filter(Boolean).join(', '))}</p></div><strong>${money(i.unit * i.qty)}</strong></li>`).join('')}</ul>
+        <div class="inside"><div><ul>${o.items.map(i => `<li>${pic(i.photo, i.background)}<div><b>${i.qty} × ${esc(i.name)}</b><p>${esc([i.size, i.color, i.material, i.engrave && 'name: “' + i.engrave + '”', i.discount && i.discount + '% off'].filter(Boolean).join(', '))}</p></div><strong>${money(i.unit * i.qty)}</strong></li>`).join('')}</ul>
           <dl><dt>Order</dt><dd>${esc(o.ref)}</dd><dt>Phone</dt><dd>${esc(o.phone)}</dd>${o.area ? `<dt>Area</dt><dd>${esc(o.area)}</dd>` : ''}${o.link ? `<dt>Reference</dt><dd><a href="${esc(o.link)}" target="_blank" rel="noopener noreferrer">${esc(o.link)}</a></dd>` : ''}${o.note ? `<dt>Instructions</dt><dd>${esc(o.note)}</dd>` : ''}${o.photo ? '<dt>Photo</dt><dd>The customer said they will send one in WhatsApp</dd>' : ''}</dl></div>
           <div class="side"><label class="f">Status<select name="status">${Object.entries(STATUS).map(([k, t]) => `<option value="${k}"${k === o.status ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
           <label class="f"><span>Your note <small class="hint">(only you see it)</small></span><textarea name="owner_note" rows="2" maxlength="1000">${esc(o.owner_note)}</textarea></label>
@@ -149,7 +150,7 @@ function productsPage(page, id) {
   const typeName = t => (types().find(x => x.id === t) || { name: '' }).name;
   const draw = () => {
     page.innerHTML = `<div class="head"><h1>Products</h1><a class="b dark" href="#products/new">Add a product</a></div><p class="hint">The website shows them in this order. Use the arrows to move one.</p>
-    <div class="rows">${products.map((p, i) => `<article class="prod${p.hidden ? ' off' : ''}" data-id="${p.id}">${pic(p.photos[0], p.background)}<div><h2>${esc(p.name)}${p.hidden ? '<small>Hidden</small>' : ''}${p.home ? '<small>Slideshow</small>' : ''}${p.featured ? '<small>Featured</small>' : ''}</h2><p>${esc(typeName(p.type_id))}, ${esc(p.availability.toLowerCase())}</p></div><strong>${p.price == null ? 'Ask for price' : money(p.price)}</strong>
+    <div class="rows">${products.map((p, i) => `<article class="prod${p.hidden ? ' off' : ''}" data-id="${p.id}">${pic(p.photos[0], p.background)}<div><h2>${esc(p.name)}${p.hidden ? '<small>Hidden</small>' : ''}${p.home ? '<small>Slideshow</small>' : ''}${p.featured ? '<small>Featured</small>' : ''}${running(p) && p.price != null ? `<small>-${p.discount}%</small>` : ''}</h2><p>${esc(typeName(p.type_id))}, ${esc(p.availability.toLowerCase())}</p></div><strong>${p.price == null ? 'Ask for price' : running(p) ? `<s>${money(p.price)}</s> ${money(less(p.price, p.discount))}` : money(p.price)}</strong>
       <span class="move"><button type="button" class="sq" data-move="-1" aria-label="Move ${esc(p.name)} up"${i ? '' : ' disabled'}>${icon('up')}</button><button type="button" class="sq" data-move="1" aria-label="Move ${esc(p.name)} down"${i < products.length - 1 ? '' : ' disabled'}>${icon('down')}</button></span><a class="b line" href="#products/${p.id}" aria-label="Edit ${esc(p.name)}">Edit</a></article>`).join('') || '<div class="none"><h2>No products yet</h2></div>'}</div>`;
   };
   draw();
@@ -183,7 +184,7 @@ async function shrink(file) {
   let blob = await to('image/webp', .86);
   if (blob.type !== 'image/webp') blob = cut ? await to('image/png') : await to('image/jpeg', .86);   // some iPhones cannot write WebP
   if (blob.size > 3e6) throw new Error('This photo is too large. Try a smaller one.');
-  return { blob, cut, end: blob.type.split('/')[1].replace('jpeg', 'jpg') };
+  return { blob, cut, ratio: bw / bh, end: blob.type.split('/')[1].replace('jpeg', 'jpg') };
 }
 const FOLDER = () => DATABASE.url + '/storage/v1/object/public/photos/';
 
@@ -233,11 +234,6 @@ function editProduct(page, old) {
       busy(t('#delete'), async () => { await change('products?id=eq.' + p.id, { method: 'DELETE' }); products = products.filter(x => x.id !== p.id); await sweep(p.photos); done('Product deleted'); });
   };
   const done = m => { dirty = false; location.hash = '#products'; route(); toast(m); };
-  /* removes uploaded photos that no product uses any more */
-  async function sweep(files) {
-    const gone = files.filter(f => f.startsWith(FOLDER()) && !products.some(x => x.photos.includes(f))).map(f => f.slice(FOLDER().length));
-    if (gone.length) try { await ask('/storage/v1/object/photos', { method: 'DELETE', body: { prefixes: gone } }); } catch { /* an unused file does no harm */ }
-  }
   form.onsubmit = e => {
     e.preventDefault();
     const num = f => f.value.trim() === '' ? NaN : Math.round(Number(f.value) * 100) / 100, list = s => $$(s + ' .line-row', page);
@@ -255,16 +251,128 @@ function editProduct(page, old) {
     busy($('.save .b', form), async () => {
       let id = p.id;
       if (!old) { const base = v.name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60).replace(/-$/, '') || 'product'; id = base; for (let n = 2; products.some(x => x.id === id); n++) id = base + '-' + n; }
-      for (const x of pics) if (!x.f) {
-        const name = `${id}-${crypto.randomUUID().slice(0, 8)}${x.cut ? '' : '-full'}.${x.end}`;
-        await ask('/storage/v1/object/photos/' + name, { method: 'POST', body: x.blob, headers: { 'Content-Type': x.blob.type, 'cache-control': 'max-age=31536000' } }); x.f = FOLDER() + name;
-      }
+      for (const x of pics) if (!x.f) x.f = await upload(x, id);
       v.photos = pics.map(x => x.f);
       const [row] = old ? await change('products?id=eq.' + id, { method: 'PATCH', body: v }) : await change('products', { method: 'POST', body: { ...v, id, position: Math.max(0, ...products.map(x => x.position)) + 1 } });
       if (old) Object.assign(old, row); else products.push(row);
       await sweep(p.photos); done('Saved. The website shows it within a minute.');
     });
   };
+}
+
+/* ---------- discounts ---------- */
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Beirut' }).format(new Date());   // 2027-01-31
+const running = p => p.discount && (!p.discount_until || p.discount_until >= today());
+const less = (n, d) => Math.round(Math.round(n * 100) * (100 - d) / 100) / 100;
+const dayName = d => new Date(d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+function discountsPage(page) {
+  const priced = products.filter(p => p.price != null), cut = priced.filter(p => p.discount);
+  page.innerHTML = `<div class="head"><h1>Discounts</h1></div>
+  <form id="new" class="sheet" novalidate><h2>New discount</h2><div class="three-f"><label class="f">On<select name="on"><option value="all">The whole shop</option><optgroup label="A category">${categories.map(c => `<option value="c${c.id}">${esc(c.name)}</option>`).join('')}</optgroup><optgroup label="One product">${priced.map(p => `<option value="p${p.id}">${esc(p.name)}</option>`).join('')}</optgroup></select></label>
+    <label class="f">Percent off<input name="percent" type="number" min="1" max="90" step="1" inputmode="numeric" placeholder="20"></label><label class="f"><span>Last day <small class="hint">(optional)</small></span><input name="until" type="date" min="${today()}"></label></div>
+    <p class="hint" id="what"></p><p class="err" role="alert"></p><div class="head"><button class="b dark">Start the discount</button></div></form>
+  <div class="head"><h2>Products with a discount</h2>${cut.length > 1 ? '<button type="button" class="text red" id="none">Remove all</button>' : ''}</div>
+  <div class="rows">${cut.map(p => `<article class="prod sale${running(p) ? '' : ' off'}" data-id="${p.id}">${pic(p.photos[0], p.background)}<div><h2>${esc(p.name)}</h2><p>${running(p) ? p.discount_until ? 'Until ' + dayName(p.discount_until) : 'Until you remove it' : 'Ended on ' + dayName(p.discount_until)}${p.hidden ? ', hidden product' : ''}</p></div><strong><s>${money(p.price)}</s> ${money(less(p.price, p.discount))}</strong><span class="tag new">-${p.discount}%</span><button type="button" class="b line" data-stop aria-label="Remove the discount from ${esc(p.name)}">Remove</button></article>`).join('') || '<div class="none"><h2>No discounts now</h2><p>Start one above and it shows on the website within a minute.</p></div>'}</div>
+  <form id="news" class="sheet" novalidate><h2>Message at the top of the website</h2><label class="f"><span>Short message <small class="hint">(leave it empty to hide it)</small></span><input name="news" maxlength="120" placeholder="Ramadan offer: 20% off until Sunday" value="${esc(settings.news)}"></label><div class="head"><button class="b dark">Save</button></div></form>`;
+  const form = $('#new'), F = form.elements, chosen = () => { const k = F.on.value[0], id = F.on.value.slice(1); return k === 'p' ? priced.filter(p => p.id === id) : k === 'c' ? priced.filter(p => categories.find(c => String(c.id) === id).types.some(t => t.id === p.type_id) && !p.hidden) : priced.filter(p => !p.hidden); };
+  const tell = () => { const l = chosen(), d = Number(F.percent.value), ok = d >= 1 && d <= 90, sample = l[0] && ok ? `${money(l[0].price)} becomes ${money(less(l[0].price, d))}.` : ''; $('#what').textContent = !l.length ? 'No product here has a price yet, so there is nothing to discount.' : l.length === 1 ? l[0].name + (sample && ': ' + sample) : `${l.length} products with a price. ${sample && 'For example, ' + l[0].name + ': ' + sample + ' '}"Ask for price" products stay as they are.`; };
+  form.oninput = () => { tell(); $('.err', form).textContent = ''; }; tell();
+  const set = async (list, v) => { const r = await change(`products?id=in.(${list.map(p => p.id).join(',')})`, { method: 'PATCH', body: v }); r.forEach(x => Object.assign(products.find(p => p.id === x.id), x)); };
+  form.onsubmit = e => {
+    e.preventDefault(); const d = Number(F.percent.value), l = chosen(), err = $('.err', form);
+    err.textContent = !l.length ? 'There is nothing to discount here.' : !Number.isInteger(d) || d < 1 || d > 90 ? 'Write a whole number from 1 to 90.' : F.until.value && F.until.value < today() ? 'The last day is already over.' : ''; if (err.textContent) return;
+    busy($('.b', form), async () => { await set(l, { discount: d, discount_until: F.until.value || null }); dirty = false; route(); toast('The discount is on. The website shows it within a minute.'); });
+  };
+  page.onclick = e => {
+    const one = e.target.closest('[data-stop]'), all = e.target.closest('#none'), off = { discount: null, discount_until: null };
+    if (one) busy(one, async () => { await set([products.find(p => p.id === one.closest('article').dataset.id)], off); dirty = false; route(); toast('Discount removed'); });
+    if (all && confirm('Remove every discount?')) busy(all, async () => { await set(cut, off); dirty = false; route(); toast('All discounts removed'); });
+  };
+  const news = $('#news'); news.oninput = () => { dirty = true; };
+  news.onsubmit = e => { e.preventDefault(); busy($('.b', news), async () => { await saveSettings({ news: news.elements.news.value.trim() }); dirty = false; toast('Saved. The website shows it within a minute.'); }); };
+}
+async function saveSettings(part) { const v = { ...settings, ...part }; await change('settings?id=eq.1', { method: 'PATCH', body: { data: v } }); settings = v; }
+
+/* ---------- home page photos ---------- */
+/* what index.html shows before anything is changed here */
+const START_HOME = { workshop: [{ photo: 'coffee-room.webp', text: 'Pouring coffee cup', ratio: .901 }, { photo: 'vase.webp', text: 'Dragon-scale vase', ratio: .638 }, { photo: 'nameplate.webp', text: 'Name plate in orange', ratio: .75 }], shelf: ['astronaut.webp', 'gorilla.webp', 'lion.webp'], gift: '' };
+const inUse = f => products.some(p => p.photos.includes(f)) || types().some(t => t.photo === f) || JSON.stringify(settings.home || {}).includes(JSON.stringify(f));
+/* removes uploaded photos that are not shown anywhere any more */
+async function sweep(files) {
+  const gone = files.filter(f => f && f.startsWith(FOLDER()) && !inUse(f)).map(f => f.slice(FOLDER().length));
+  if (gone.length) try { await ask('/storage/v1/object/photos', { method: 'DELETE', body: { prefixes: gone } }); } catch { /* an unused file does no harm */ }
+}
+async function upload(x, name) {
+  const file = `${name}-${crypto.randomUUID().slice(0, 8)}${x.cut ? '' : '-full'}.${x.end}`;
+  await ask('/storage/v1/object/photos/' + file, { method: 'POST', body: x.blob, headers: { 'Content-Type': x.blob.type, 'cache-control': 'max-age=31536000' } });
+  return FOLDER() + file;
+}
+function homePage(page) {
+  const now = { ...START_HOME, ...settings.home }, live = t => products.find(p => p.type_id === t.id && !p.hidden);
+  /* a spot: { f: its photo, x: a new photo not uploaded yet, text, ratio, type } */
+  const spots = { workshop: now.workshop.map(w => ({ f: w.photo, text: w.text, ratio: w.ratio })), shelf: now.shelf.map(f => ({ f })), gift: [{ f: now.gift }], tiles: types().filter(live).map(t => ({ f: t.photo || '', type: t })) };
+  const shown = s => s.x ? s.x.url : s.f ? img(s.f) : s.type ? img(live(s.type).photos[0]) : '';
+  const options = '<option value="">Use a product\'s photo</option>' + products.filter(p => p.photos.length).map(p => `<option value="${esc(p.photos[0])}">${esc(p.name)}</option>`).join('');
+  const spot = (k, s, i, title, extra = '', after = '') => `<figure class="spot" data-k="${k}" data-i="${i}"><span class="pic${k === 'workshop' ? ' whole' : ''}" style="background:${esc(s.type ? s.type.background : k === 'shelf' ? '#b9a5f5' : '#bfe3ff')}">${shown(s) ? `<img src="${esc(shown(s))}" alt="">` : ''}</span><b>${esc(title)}</b>${extra}
+    <label class="b line">Replace photo<input type="file" accept="image/jpeg,image/png,image/webp"></label>${k === 'workshop' ? '' : `<select data-pick aria-label="Use a product's photo for ${esc(title)}">${options}</select>`}${after}</figure>`;
+  const back = (s, t) => s.f || s.x ? `<button type="button" class="text" data-back>${t}</button>` : '';
+  page.innerHTML = `<div class="head"><h1>Home page</h1><a class="back" href="index.html" target="_blank" rel="noopener">See it</a></div><p class="hint">Change a photo here, then press Save. The big slideshow at the top uses your products: open a product and tick "Slideshow" to add it.</p><form class="stack" novalidate>
+    <section class="sheet"><h2>Made in our workshop</h2><p class="hint">Real photos of your work. They always show complete, never cut. One to four photos.</p><div class="spots" id="workshop"></div></section>
+    <section class="sheet"><h2>Shop by category</h2><p class="hint">Cut-outs on a clear background look best here.</p><div class="spots" id="tiles"></div></section>
+    <section class="sheet"><h2>The three figurines at the bottom</h2><p class="hint">Use cut-outs on a clear background.</p><div class="spots" id="shelf"></div></section>
+    <div class="save"><button class="b dark">Save</button><p class="err" role="alert"></p></div></form>`;
+  const draw = () => {
+    $('#workshop').innerHTML = spots.workshop.map((s, i) => spot('workshop', s, i, 'Photo ' + (i + 1), `<label class="f"><input name="text" maxlength="60" placeholder="What it shows" aria-label="Text under photo ${i + 1}" value="${esc(s.text)}"></label>`, `<span class="row2">${i ? '<button type="button" class="text" data-earlier>Move earlier</button>' : ''}${spots.workshop.length > 1 ? '<button type="button" class="text red" data-remove>Remove</button>' : ''}</span>`)).join('') + (spots.workshop.length < 4 ? '<label class="drop">Add a photo<input type="file" data-add accept="image/jpeg,image/png,image/webp"></label>' : '');
+    $('#tiles').innerHTML = spots.tiles.map((s, i) => spot('tiles', s, i, s.type.name, '', back(s, "Back to the product's photo"))).join('') + spot('gift', spots.gift[0], 0, 'Personalized Gifts', shown(spots.gift[0]) ? '' : '<p class="hint">Chosen automatically</p>', back(spots.gift[0], 'Choose automatically'));
+    $('#shelf').innerHTML = spots.shelf.map((s, i) => spot('shelf', s, i, ['Left', 'Middle', 'Right'][i])).join('');
+  };
+  draw();
+  const form = $('form', page), at = e => { const g = e.target.closest('.spot'); return g && spots[g.dataset.k][Number(g.dataset.i)]; };
+  form.addEventListener('input', e => { dirty = true; $('.err', form).textContent = ''; if (e.target.name === 'text') at(e).text = e.target.value; });
+  form.addEventListener('change', async e => {
+    const t = e.target;
+    if (t.matches('[data-pick]') && t.value) { const s = at(e); s.f = t.value; s.x = null; draw(); }
+    if (t.type === 'file' && t.files[0]) {
+      const add = t.matches('[data-add]'), s = add ? null : at(e), k = add ? 'workshop' : t.closest('.spot').dataset.k;
+      try {
+        const x = await shrink(t.files[0]); x.url = URL.createObjectURL(x.blob);
+        if (k !== 'workshop' && !x.cut) toast('This photo has a background, so it shows as a rectangle. A cut-out looks better here.', true);
+        const v = { x, ratio: Math.round(x.ratio * 1000) / 1000 }; if (s) Object.assign(s, v); else spots.workshop.push({ f: '', text: '', ...v });
+        dirty = true;
+      } catch (x) { toast(x.message, true); }
+      draw();
+    }
+  });
+  form.onclick = e => {
+    const t = s => e.target.closest(s), s = at(e), i = s && Number(t('.spot').dataset.i);
+    if (t('[data-remove]')) spots.workshop.splice(i, 1); else if (t('[data-earlier]')) spots.workshop.splice(i - 1, 0, spots.workshop.splice(i, 1)[0]); else if (t('[data-back]')) { s.f = ''; s.x = null; } else return;
+    dirty = true; draw();
+  };
+  form.onsubmit = e => {
+    e.preventDefault(); const err = $('.err', form); err.textContent = spots.workshop.some(s => !s.text.trim()) ? 'Write what each workshop photo shows.' : ''; if (err.textContent) return;
+    busy($('.save .b', form), async () => {
+      const before = [...now.workshop.map(w => w.photo), ...now.shelf, now.gift, ...types().map(t => t.photo)];
+      for (const s of Object.values(spots).flat()) if (s.x) { s.f = await upload(s.x, 'home'); s.x = null; }
+      for (const s of spots.tiles) if ((s.type.photo || '') !== s.f) { await change('types?id=eq.' + s.type.id, { method: 'PATCH', body: { photo: s.f || null } }); s.type.photo = s.f || null; }
+      await saveSettings({ home: { workshop: spots.workshop.map(s => ({ photo: s.f, text: s.text.trim(), ratio: s.ratio })), shelf: spots.shelf.map(s => s.f), gift: spots.gift[0].f } });
+      await sweep(before); dirty = false; route(); toast('Saved. The website shows it within a minute.');
+    });
+  };
+}
+
+/* ---------- sales ---------- */
+async function salesPage(page) {
+  page.innerHTML = '<div class="head"><h1>Sales</h1></div><p class="wait">Loading</p>';
+  const wait = $('.wait', page); let d;
+  try { d = await rest('rpc/sales', { method: 'POST', body: {} }); } catch (e) { wait.textContent = plain(e); return; }
+  if (!wait.isConnected) return;
+  const [y, m] = today().split('-').map(Number), word = (a, t) => `${a} ${t}${a === 1 ? '' : 's'}`;
+  const months = Array.from({ length: 12 }, (_, i) => { const t = new Date(Date.UTC(y, m - 12 + i, 1)), f = d.months.find(x => x.month === t.toISOString().slice(0, 7)), say = o => t.toLocaleDateString('en-GB', { timeZone: 'UTC', ...o }); return { name: say({ month: 'short' }), full: say({ month: 'long', year: 'numeric' }), orders: f ? f.orders : 0, total: f ? Number(f.total) : 0 }; });
+  const [last, now] = months.slice(-2), most = Math.max(...months.map(x => x.total)), year = { full: 'Last 12 months', total: months.reduce((a, x) => a + x.total, 0), orders: months.reduce((a, x) => a + x.orders, 0) };
+  page.innerHTML = `<div class="head"><h1>Sales</h1></div><p class="hint">Counts the orders you set to Confirmed, Printing, Ready or Delivered. Totals are before delivery.</p>
+  <div class="sums">${[now, last, year].map(x => `<div><p>${x.full}</p><strong>${money(x.total)}</strong><p>${word(x.orders, 'order')}</p></div>`).join('')}</div>
+  ${year.orders ? `<section class="sheet"><h2>Each month</h2><ol class="bars">${months.map(x => `<li title="${x.full}: ${money(x.total)}, ${word(x.orders, 'order')}"><span aria-hidden="true">${x.total ? money(Math.round(x.total)) : ''}</span><i style="height:${most ? x.total / most * 180 : 0}px"></i><b aria-hidden="true">${x.name}</b><span class="sr">${x.full}: ${money(x.total)}, ${word(x.orders, 'order')}</span></li>`).join('')}</ol></section>
+  <section class="sheet"><h2>Most ordered in the last 12 months</h2><div class="rows">${d.top.map(t => `<div class="top-row">${pic(t.photo, t.background)}<b>${esc(t.name)}</b><span>${word(Number(t.pieces), 'piece')}</span><strong>${money(t.total)}</strong></div>`).join('')}</div></section>` : '<div class="none"><h2>No sales yet</h2><p>When you set an order to Confirmed, it is counted here.</p></div>'}`;
 }
 
 /* ---------- categories ---------- */
@@ -322,7 +430,7 @@ function settingsPage(page) {
     v.whatsapp = v.whatsapp.replace(/\D/g, '').replace(/^00/, ''); v.instagram = v.instagram.replace(/^@/, '');
     const err = $('.err', shop); err.textContent = v.whatsapp.length < 10 || v.whatsapp.length > 15 || v.whatsapp.startsWith('0') ? 'Write the WhatsApp number with the country code, like 96171123456.' : '';
     if (err.textContent) { shop.elements.whatsapp.focus(); return; }
-    busy($('.b', shop), async () => { await change('settings?id=eq.1', { method: 'PATCH', body: { data: v } }); settings = v; shop.elements.whatsapp.value = v.whatsapp; dirty = false; toast('Saved. The website shows it within a minute.'); });
+    busy($('.b', shop), async () => { await saveSettings(v); shop.elements.whatsapp.value = v.whatsapp; dirty = false; toast('Saved. The website shows it within a minute.'); });
   };
   account.onsubmit = e => {
     e.preventDefault(); const a = account.elements.password.value, err = $('.err', account);
