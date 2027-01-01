@@ -7,7 +7,8 @@
     p = byId(decodeURIComponent(location.hash.slice(1)));
     $('#product').hidden = !p; $('#missing').hidden = !!p; $('#more').hidden = !p;
     if (!p) { document.title = 'Product not found | Form3D'; return; }
-    o = defaults(p); qty = 1;
+    o = priced(p) ? defaults(p) : {}; qty = 1;
+    $('#sum').hidden = $('#buying').hidden = $('#each').hidden = !priced(p); $('#ask-price').hidden = priced(p); $('#ask-price').href = waLink(askText(p));
     document.title = p.name + ' | Form3D';
     $('meta[name=description]').content = p.description;
     $('.top').style.background = p.background;
@@ -29,8 +30,8 @@
     $('#specs').innerHTML = [
       ['Category', p.category + ', ' + p.type], [p.sizes.length > 1 ? 'Sizes' : 'Size', p.sizes.map(s => s[0].replaceAll(' ', '\u00a0')).join(' or ')],
       ['Material', p.materials.join(' or ')], [p.colors.length > 1 ? 'Colors' : 'Color', p.colors.map(c => c[0]).join(', ')],
-      ['Personalization', p.engrave ? 'A name of up to 24 letters' : 'Not available'], ['Availability', p.availability],
-    ].map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
+      ['Personalization', p.engrave ? 'A name of up to 24 letters' : p.engrave === null ? 'Not available' : ''], ['Availability', p.availability],
+    ].filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
     const near = x => (x.type === p.type) + (x.category === p.category);
     const rest = PRODUCTS.filter(x => x.id !== p.id);
     $('#related').innerHTML = [...rest].sort((a, b) => near(b) - near(a)).slice(0, 4).map(card).join('');
@@ -42,6 +43,8 @@
     $$('#thumbs button').forEach((b, j) => b.setAttribute('aria-pressed', i === j));
   }
   function sum() {
+    $('#price').classList.toggle('ask', !priced(p));
+    if (!priced(p)) { $('#price').textContent = 'Ask for price'; return; }
     $('#color-name').textContent = o.color; $('#qty').value = qty;
     $('#price').textContent = money(unitPrice(p, o)); $('#total').textContent = money(unitPrice(p, o) * qty);
     $('#less').disabled = qty <= 1; $('#plus').disabled = qty >= MAX;

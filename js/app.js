@@ -33,6 +33,9 @@ const icon = (n, s = 22) => n === 'wa'
   ? `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><path d="${WA_PATH}"/></svg>`
   : `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
 const img = f => 'images/' + f;
+/* a product whose price is not decided yet cannot go in the cart: the customer asks on WhatsApp instead */
+const priced = p => typeof p.price === 'number';
+const askText = p => `Hello Form3D, how much is the ${p.name}?`;
 const byId = id => PRODUCTS.find(p => p.id === id);
 const goodName = v => v.trim().length > 1;
 /* restart a CSS animation class */
@@ -56,7 +59,7 @@ const lineKey = l => [l.id, l.size, l.color, l.material, l.engrave].join('|');
 const cart = {
   lines() {
     const raw = store.get('cart', []);
-    return (Array.isArray(raw) ? raw : []).filter(l => l && byId(l.id)).map(l => {
+    return (Array.isArray(raw) ? raw : []).filter(l => l && byId(l.id) && priced(byId(l.id))).map(l => {
       const p = byId(l.id), d = defaults(p);
       return {
         id: l.id, qty: clampQty(l.qty),
@@ -149,7 +152,8 @@ function card(p, i) {
     <p class="kind">${esc(p.type)}</p>
     <h3><a href="product.html#${p.id}">${esc(p.name)}</a></h3>
     <p class="meta">${esc([p.availability, p.colors.length > 1 ? p.colors.length + ' colors' : '', p.sizes.length > 1 ? p.sizes.length + ' sizes' : ''].filter(Boolean).join(', '))}</p>
-    <div class="buy"><strong>${p.sizes.length > 1 ? '<small>from</small> ' : ''}${money(p.price)}</strong><button class="add" type="button" aria-label="Add ${esc(p.name)} to cart" title="Add to cart">${icon('cart', 21)}</button></div>
+    <div class="buy">${priced(p) ? `<strong>${p.sizes.length > 1 ? '<small>from</small> ' : ''}${money(p.price)}</strong><button class="add" type="button" aria-label="Add ${esc(p.name)} to cart" title="Add to cart">${icon('cart', 21)}</button>`
+      : `<strong class="ask">Ask for price</strong><a class="add" href="${esc(waLink(askText(p)))}" target="_blank" rel="noopener" aria-label="Ask for the price of ${esc(p.name)} on WhatsApp" title="Ask on WhatsApp">${icon('wa', 21)}</a>`}</div>
     <a class="view" href="product.html#${p.id}" aria-label="View ${esc(p.name)}">View product</a>
   </article>`;
 }
@@ -157,7 +161,7 @@ function card(p, i) {
 document.addEventListener('click', e => {
   const box = e.target.closest('article[data-id]'); if (!box) return;
   const p = byId(box.dataset.id);
-  const like = e.target.closest('.like'), add = e.target.closest('.add');
+  const like = e.target.closest('.like'), add = e.target.closest('button.add');
   if (like) {
     favs.toggle(p.id); const on = favs.has(p.id);
     like.setAttribute('aria-pressed', on); if (on) play(like, 'pop');

@@ -5,12 +5,13 @@
 
    id            short name for the link, no spaces
    type          one of the types in CATEGORIES below; it decides where the product appears in the shop
-   price         in US dollars, for the first size in the list
+   price         in US dollars, for the first size in the list. Write  null  if it is not decided:
+                 the site then shows "Ask for price" with a WhatsApp button
    added         the day it was added, year-month-day (used by "Newest arrivals")
    availability  'Made to order' or 'In stock'
    background    the color behind the product
    photos        files inside the images folder; the first one is the main photo
-   sizes         [ 'text', extra price ]
+   sizes         [ 'text', extra price ]. Leave out sizes, colors, materials or engrave if not known
    colors        [ 'name', 'color code' ]
    engrave       set to a price to offer a name on the piece, or null
    search        extra words customers may type to find it
@@ -22,19 +23,22 @@
 const CATEGORIES = [
   { name: 'Religious Art', text: 'Figurines and reliefs for the home, the prayer corner or a meaningful gift.',
     types: ['Religious Figurines', 'Wall Art & Reliefs'] },
+  { name: 'Home Decor', text: 'Expressive pieces and figurines that give a shelf, a desk or a room its own character.',
+    types: ['Home Accents', 'Character Figurines'] },
+  { name: 'Ramadan Collection', text: 'Decorations and gifts for the holy month.',
+    types: ['Ramadan Decorations'] },
   { name: 'Christmas Collection', text: 'Cheerful characters and decorations for the season.',
     types: ['Christmas Characters', 'Christmas Decorations'] },
 ];
 
 const PRODUCTS = [
   {
-    id: 'gingerbread-friend', name: 'Gingerbread Man', type: 'Christmas Characters', price: 9,
-    added: '2026-12-22', availability: 'Made to order',
-    background: '#ffc93c', photos: ['ginger.webp', 'christmas-set.webp'],
-    description: 'A smiling gingerbread man with a red Santa hat, a bow tie and white icing details. Finished in full color with a glossy look, he pairs well with the other pieces in the Christmas Collection.',
-    search: 'gingerbread friend cookie xmas noel decoration',
-    sizes: [['5 × 6 × 1 cm', 0], ['8 × 10 × 1.5 cm', 5]],
-    colors: [['As in the photo', '#b8692c']], materials: ['PLA'], engrave: 3, home: true,
+    id: 'pouring-coffee-cup', name: 'Pouring Coffee Cup', type: 'Home Accents', price: null,
+    added: '2027-01-01', availability: 'Made to order',
+    background: '#ffc93c', photos: ['coffee.webp'],
+    description: 'A cup that seems to float in the air while the coffee pours out and splashes onto its saucer. A playful piece for a coffee corner, a kitchen shelf or a desk.',
+    search: 'floating mug sculpture art splash kitchen decor gift',
+    home: true, featured: true,
   },
   {
     id: 'holy-family', name: 'Holy Family Relief', type: 'Wall Art & Reliefs', price: 38,
@@ -46,22 +50,28 @@ const PRODUCTS = [
     colors: [['Matte white', '#f3f2ee'], ['Stone', '#b9b6ad'], ['Terracotta', '#d9735f'], ['Sage', '#b9cc86']], materials: ['PLA', 'Resin'], engrave: 4, home: true, featured: true,
   },
   {
-    id: 'snowman-red-scarf', name: 'Snowman with Red Scarf', type: 'Christmas Characters', price: 9,
-    added: '2026-12-22', availability: 'Made to order',
-    background: '#b9a5f5', photos: ['snowred.webp', 'christmas-set.webp'],
-    description: 'A round snowman in a red hat with a white pompom and a textured red scarf. Finished in full color with a glossy look.',
-    search: 'xmas noel winter decoration',
-    sizes: [['4 × 6 × 1 cm', 0], ['7 × 10 × 1.5 cm', 5]],
-    colors: [['As in the photo', '#d3202a']], materials: ['PLA'], engrave: 3, home: true,
+    id: 'astronaut-figurine', name: 'Astronaut Figurine', type: 'Character Figurines', price: null,
+    added: '2027-01-01', availability: 'Made to order',
+    background: '#b9a5f5', photos: ['astronaut.webp'],
+    description: 'A little astronaut with a big round helmet, a chest panel and sturdy boots. For a desk, a shelf or a child’s room.',
+    search: 'space spaceman nasa toy kids statue',
+    home: true, featured: true,
   },
   {
-    id: 'christmas-tree', name: 'Christmas Tree', type: 'Christmas Decorations', price: 8,
-    added: '2026-12-22', availability: 'Made to order',
-    background: '#ff9582', photos: ['tree.webp', 'christmas-set.webp'],
-    description: 'A layered green tree with colored baubles and a gold star on top. Finished in full color with a glossy look.',
-    search: 'xmas noel ornament charm decoration',
-    sizes: [['5 × 6 × 1 cm', 0]],
-    colors: [['As in the photo', '#2f7d32']], materials: ['PLA'], engrave: 3, home: true, featured: true,
+    id: 'gorilla-drink-holder', name: 'Gorilla Drink Holder', type: 'Home Accents', price: null,
+    added: '2027-01-01', availability: 'Made to order',
+    background: '#ffd866', photos: ['gorilla.webp'],
+    description: 'A wide-eyed gorilla that holds your can between its hands. A fun piece for a gaming desk, a bar or a gift.',
+    search: 'monster energy can stand monkey gaming',
+    featured: true,
+  },
+  {
+    id: 'lion-figurine', name: 'Lion Figurine', type: 'Character Figurines', price: null,
+    added: '2027-01-01', availability: 'Made to order',
+    background: '#ff9582', photos: ['lion.webp'],
+    description: 'A friendly sitting lion with a full, petal-shaped mane and soft round paws. For a shelf, a desk or a child’s room.',
+    search: 'animal toy kids safari statue',
+    home: true,
   },
   {
     id: 'heart-of-mary', name: 'Heart of Mary Figurine', type: 'Religious Figurines', price: 32,
@@ -70,7 +80,7 @@ const PRODUCTS = [
     description: 'Mary with a radiant halo and her hand beside her heart, in a softly draped cloak. A gift for a baptism, a first communion or a prayer corner at home.',
     search: 'virgin mary our lady statue catholic christian',
     sizes: [['8 × 12 × 4 cm', 0], ['12 × 18 × 6 cm', 16]],
-    colors: [['Terracotta', '#d9735f'], ['Matte white', '#f3f2ee'], ['Stone', '#b9b6ad'], ['Sage', '#b9cc86']], materials: ['PLA', 'Resin'], engrave: 4, home: true, featured: true,
+    colors: [['Terracotta', '#d9735f'], ['Matte white', '#f3f2ee'], ['Stone', '#b9b6ad'], ['Sage', '#b9cc86']], materials: ['PLA', 'Resin'], engrave: 4, home: true,
   },
   {
     id: 'saint-therese', name: 'Saint Thérèse Figurine', type: 'Religious Figurines', price: 32,
@@ -82,16 +92,52 @@ const PRODUCTS = [
     colors: [['Sage', '#b9cc86'], ['Matte white', '#f3f2ee'], ['Stone', '#b9b6ad'], ['Terracotta', '#d9735f']], materials: ['PLA', 'Resin'], engrave: 4,
   },
   {
+    id: 'smiling-candelabra', name: 'Smiling Candelabra', type: 'Home Accents', price: null,
+    added: '2027-01-01', availability: 'Made to order',
+    background: '#cfc3fa', photos: ['candle.webp'],
+    description: 'A three-armed candelabra with a cheerful face, finished in gold and white with orange printed flames. A decorative piece full of character.',
+    search: 'candle holder candlestick character gold decor',
+  },
+  {
     id: 'last-supper', name: 'Last Supper Wall Panel', type: 'Wall Art & Reliefs', price: 45,
     added: '2026-12-22', availability: 'Made to order',
     background: '#ffb3a5', photos: ['supper.webp'],
     description: 'The Last Supper in deep relief, with the full table and the room behind it, set inside a slim frame. Made for a dining room or living room wall.',
     search: 'jesus apostles plaque wall decor catholic christian',
     sizes: [['30 × 15 × 2 cm', 0], ['40 × 20 × 2.5 cm', 20]],
-    colors: [['Matte white', '#f3f2ee'], ['Stone', '#b9b6ad']], materials: ['PLA'], engrave: null, featured: true,
+    colors: [['Matte white', '#f3f2ee'], ['Stone', '#b9b6ad']], materials: ['PLA'], engrave: null,
+  },
+
+  /* Christmas: hidden until next season. Remove  hidden: true  to bring a piece back. */
+  {
+    hidden: true, id: 'gingerbread-friend', name: 'Gingerbread Man', type: 'Christmas Characters', price: 9,
+    added: '2026-12-22', availability: 'Made to order',
+    background: '#ffc93c', photos: ['ginger.webp', 'christmas-set.webp'],
+    description: 'A smiling gingerbread man with a red Santa hat, a bow tie and white icing details. Finished in full color with a glossy look, he pairs well with the other pieces in the Christmas Collection.',
+    search: 'gingerbread friend cookie xmas noel decoration',
+    sizes: [['5 × 6 × 1 cm', 0], ['8 × 10 × 1.5 cm', 5]],
+    colors: [['As in the photo', '#b8692c']], materials: ['PLA'], engrave: 3,
   },
   {
-    id: 'gingerbread-house', name: 'Gingerbread House', type: 'Christmas Decorations', price: 11,
+    hidden: true, id: 'snowman-red-scarf', name: 'Snowman with Red Scarf', type: 'Christmas Characters', price: 9,
+    added: '2026-12-22', availability: 'Made to order',
+    background: '#b9a5f5', photos: ['snowred.webp', 'christmas-set.webp'],
+    description: 'A round snowman in a red hat with a white pompom and a textured red scarf. Finished in full color with a glossy look.',
+    search: 'xmas noel winter decoration',
+    sizes: [['4 × 6 × 1 cm', 0], ['7 × 10 × 1.5 cm', 5]],
+    colors: [['As in the photo', '#d3202a']], materials: ['PLA'], engrave: 3,
+  },
+  {
+    hidden: true, id: 'christmas-tree', name: 'Christmas Tree', type: 'Christmas Decorations', price: 8,
+    added: '2026-12-22', availability: 'Made to order',
+    background: '#ff9582', photos: ['tree.webp', 'christmas-set.webp'],
+    description: 'A layered green tree with colored baubles and a gold star on top. Finished in full color with a glossy look.',
+    search: 'xmas noel ornament charm decoration',
+    sizes: [['5 × 6 × 1 cm', 0]],
+    colors: [['As in the photo', '#2f7d32']], materials: ['PLA'], engrave: 3,
+  },
+  {
+    hidden: true, id: 'gingerbread-house', name: 'Gingerbread House', type: 'Christmas Decorations', price: 11,
     added: '2026-12-22', availability: 'Made to order',
     background: '#6fe7db', photos: ['house.webp', 'christmas-set.webp'],
     description: 'A cream gingerbread house with a pink icing roof, a chimney and a small pink door. Finished in full color with a glossy look.',
@@ -100,7 +146,7 @@ const PRODUCTS = [
     colors: [['As in the photo', '#f4d3bd']], materials: ['PLA'], engrave: 3,
   },
   {
-    id: 'little-train', name: 'Christmas Train', type: 'Christmas Decorations', price: 12,
+    hidden: true, id: 'little-train', name: 'Christmas Train', type: 'Christmas Decorations', price: 12,
     added: '2026-12-22', availability: 'Made to order',
     background: '#cfc3fa', photos: ['train.webp', 'christmas-set.webp'],
     description: 'A red and green toy train with gold wheels and a gold star. Finished in full color with a glossy look.',
@@ -109,7 +155,7 @@ const PRODUCTS = [
     colors: [['As in the photo', '#c92a2a']], materials: ['PLA'], engrave: 3,
   },
   {
-    id: 'snowman-earmuffs', name: 'Snowman with Earmuffs', type: 'Christmas Characters', price: 8,
+    hidden: true, id: 'snowman-earmuffs', name: 'Snowman with Earmuffs', type: 'Christmas Characters', price: 8,
     added: '2026-12-22', availability: 'Made to order',
     background: '#ffd866', photos: ['snowgreen.webp', 'christmas-set.webp'],
     description: 'A cheerful snowman tilting his head, with red earmuffs, red mittens and a long green scarf. Finished in full color with a glossy look.',
@@ -120,4 +166,7 @@ const PRODUCTS = [
 ].filter(p => !p.hidden);
 
 /* filled in from the lists above */
-PRODUCTS.forEach(p => { p.category = (CATEGORIES.find(c => c.types.includes(p.type)) || CATEGORIES[0]).name; });
+PRODUCTS.forEach(p => {
+  p.sizes ||= []; p.colors ||= []; p.materials ||= [];
+  p.category = (CATEGORIES.find(c => c.types.includes(p.type)) || CATEGORIES[0]).name;
+});

@@ -12,7 +12,8 @@
     else top.style.background = p.background;
     cur = i; show(img(p.photos[0]), p.name);
     $('#card-name').textContent = p.name; $('#card-name').href = 'product.html#' + p.id;
-    $('#card-size').textContent = p.sizes[0][0]; $('#card-price').textContent = money(p.price);
+    $('#card-size').textContent = p.sizes.length ? p.sizes[0][0] : p.type; $('#card-price').textContent = priced(p) ? money(p.price) : 'Ask for price';
+    $('#card-price').classList.toggle('ask', !priced(p)); $('#card-add').textContent = priced(p) ? 'Add to cart' : 'View product'; delete $('#card-add').dataset.label;
     play($('.card'), 'in');
     dots.forEach((d, j) => d.setAttribute('aria-pressed', j === i));
   }
@@ -23,7 +24,7 @@
   }
   dots.forEach((d, i) => { d.onclick = () => { setAuto(false); if (i !== cur) open(i); }; });
   $('#auto').onclick = () => setAuto(!auto);
-  $('#card-add').onclick = e => { setAuto(false); addToCart(e.currentTarget, $('#big .new'), list[cur], defaults(list[cur]), 1); };
+  $('#card-add').onclick = e => { setAuto(false); if (!priced(list[cur])) { $('#card-name').click(); return; } addToCart(e.currentTarget, $('#big .new'), list[cur], defaults(list[cur]), 1); };
   open(0, true); setAuto(auto);
 
   /* the big product tilts towards the mouse */
@@ -38,8 +39,9 @@
   const tiles = [
     ['Religious Figurines', 'Saints and devotional pieces', 'religious-figurines', '#ffd866', 'saint-therese', of('Religious Figurines')],
     ['Wall Art & Reliefs', 'Detailed scenes for the home', 'wall-art-reliefs', '#40e0d0', 'holy-family', of('Wall Art & Reliefs')],
-    ['Christmas Characters', 'Snowmen and gingerbread', 'christmas-characters', '#cfc3fa', 'snowman-red-scarf', of('Christmas Characters')],
-    ['Christmas Decorations', 'Trees, houses and trains', 'christmas-decorations', '#ffb3a5', 'christmas-tree', of('Christmas Decorations')],
+    ['Ramadan Collection', 'Decorations for the holy month', 'ramadan-collection', '#bfe3ff', '', p => p.category === 'Ramadan Collection'],
+    ['Home Accents', 'Statement pieces', 'home-accents', '#cfc3fa', 'pouring-coffee-cup', of('Home Accents')],
+    ['Character Figurines', 'For desks and shelves', 'character-figurines', '#ffb3a5', 'astronaut-figurine', of('Character Figurines')],
     ['Personalized Gifts', 'Add a name to the piece', 'personalized-gifts', '#bfe3ff', 'heart-of-mary', p => p.engrave],
   ];
   $('#tiles').innerHTML = tiles.map(([name, text, link, bg, best, test]) => {
@@ -50,9 +52,10 @@
   $('#featured').innerHTML = (featured.length >= 4 ? featured : PRODUCTS).slice(0, 4).map(card).join('');
   const ways = [
     ...CATEGORIES.map(c => [c.name, slug(c.name), p => p.category === c.name]),
-    ['Gifts under $15', 'price=under-15', p => p.price < 15],
+    ['Gifts under $15', 'price=under-15', p => priced(p) && p.price < 15],
     ['Choose your color', 'option=color', p => p.colors.length > 1],
+    ['Newest arrivals', 'sort=new'],
   ];
-  $('#ways').innerHTML = ways.map(([name, link, test]) => [name, link, PRODUCTS.filter(test).length]).filter(w => w[2])
-    .map(([name, link, n]) => `<li><a href="shop.html#${link}"><span>${esc(name)} <small>${n}<span class="sr"> products</span></small></span>${icon('arrow', 24)}</a></li>`).join('');
+  $('#ways').innerHTML = ways.map(([name, link, test]) => [name, link, test && PRODUCTS.filter(test).length]).filter(w => w[2] !== 0)
+    .map(([name, link, n]) => `<li><a href="shop.html#${link}"><span>${esc(name)}${n ? ` <small>${n}<span class="sr"> products</span></small>` : ''}</span>${icon('arrow', 24)}</a></li>`).join('');
 }
